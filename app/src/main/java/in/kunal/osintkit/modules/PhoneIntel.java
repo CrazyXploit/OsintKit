@@ -53,7 +53,7 @@ public final class PhoneIntel {
         out.add(new Result("Line type", String.valueOf(type), Result.INFO));
 
         if (valid) {
-            String carrier = PhoneNumberToCarrierMapper.getInstance().getNameForNumber(pn, "en");
+            String carrier = PhoneNumberToCarrierMapper.getInstance().getNameForNumber(pn, Locale.ENGLISH);
             out.add(new Result("Carrier (original)",
                     carrier == null || carrier.isEmpty() ? "not in the offline database" : carrier,
                     carrier == null || carrier.isEmpty() ? Result.WARN : Result.OK));
