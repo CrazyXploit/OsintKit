@@ -1,6 +1,7 @@
 package in.kunal.osintkit;
 
 import android.view.LayoutInflater;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.animation.DecelerateInterpolator;
@@ -68,6 +69,21 @@ public class ToolAdapter extends RecyclerView.Adapter<ToolAdapter.VH> {
         holder.title.setText(t.title);
         holder.subtitle.setText(t.subtitle);
         holder.itemView.setOnClickListener(v -> listener.onToolClick(t));
+
+        holder.itemView.setOnTouchListener((v, event) -> {
+            switch (event.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN:
+                    v.animate().scaleX(0.955f).scaleY(0.955f).setDuration(90).start();
+                    break;
+                case MotionEvent.ACTION_UP:
+                case MotionEvent.ACTION_CANCEL:
+                    v.animate().scaleX(1f).scaleY(1f).setDuration(150).start();
+                    break;
+                default:
+                    break;
+            }
+            return false;
+        });
 
         if (animated.add(position)) {
             holder.itemView.setAlpha(0f);

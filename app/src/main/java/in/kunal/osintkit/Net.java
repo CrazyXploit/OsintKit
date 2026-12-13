@@ -5,12 +5,14 @@ import org.json.JSONObject;
 
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
+import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.net.URLEncoder;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.zip.GZIPInputStream;
 
 /** Small HTTP + DNS-over-HTTPS helper. No third-party networking library. */
 public final class Net {
@@ -30,12 +32,14 @@ public final class Net {
         public final String body;
         public final String url;
         public final Map<String, String> headers;
+        public final String note;
 
-        Res(int code, String body, String url, Map<String, String> headers) {
+        Res(int code, String body, String url, Map<String, String> headers, String note) {
             this.code = code;
             this.body = body == null ? "" : body;
             this.url = url;
             this.headers = headers;
+            this.note = note;
         }
 
         public boolean ok() {
@@ -69,15 +73,57 @@ public final class Net {
     }
 
     public static Res fetch(String url, String method, int timeoutMs) throws Exception {
+        return fetch(url, method, null, null, timeoutMs);
+    }
+
+    /** Full control: method, headers and body, for the API composer. */
+    public static Res fetch(String url, String method, Map<String, String> custom,
+                            String body, int timeoutMs) throws Exception {
+        String verb = method == null || method.trim().isEmpty() ? "GET" : method.trim().toUpperCase();
+        String override = null;
+
+        if ("CONNECT".equals(verb)) {
+            throw new Exception("CONNECT is a proxy tunnel verb — it has no meaning from an app.");
+        }
+
         try {
             HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
-            c.setRequestMethod(method);
+            override = applyMethod(c, verb);
+
             c.setInstanceFollowRedirects(false);
             c.setConnectTimeout(timeoutMs);
             c.setReadTimeout(timeoutMs);
             c.setRequestProperty("User-Agent", UA);
-            c.setRequestProperty("Accept", "application/json, text/html;q=0.9,*/*;q=0.8");
             c.setRequestProperty("Accept-Language", "en-IN,en;q=0.9");
+            c.setRequestProperty("Accept", "application/json, text/html;q=0.9,*/*;q=0.8");
+
+            if (custom != null) {
+                for (Map.Entry<String, String> e : custom.entrySet()) {
+                    String k = e.getKey();
+                    if (k == null || k.trim().isEmpty()) {
+                        continue;
+                    }
+                    c.setRequestProperty(k.trim(), e.getValue() == null ? "" : e.getValue());
+                }
+            }
+            if (override != null) {
+                c.setRequestProperty("X-HTTP-Method-Override", verb);
+            }
+
+            boolean hasBody = body != null && !body.isEmpty()
+                    && !"GET".equals(verb) && !"HEAD".equals(verb);
+            if (hasBody) {
+                c.setDoOutput(true);
+                if (c.getRequestProperty("Content-Type") == null) {
+                    c.setRequestProperty("Content-Type", "application/json; charset=utf-8");
+                }
+                byte[] bytes = body.getBytes("UTF-8");
+                c.setFixedLengthStreamingMode(bytes.length);
+                OutputStream os = c.getOutputStream();
+                os.write(bytes);
+                os.flush();
+                os.close();
+            }
 
             int code = c.getResponseCode();
 
@@ -89,22 +135,50 @@ public final class Net {
                 headers.put(e.getKey(), e.getValue().get(0));
             }
 
-            String body = "";
+            String text = "";
             try {
                 InputStream in = code >= 400 ? c.getErrorStream() : c.getInputStream();
                 if (in != null) {
-                    body = read(in);
+                    String enc = c.getContentEncoding();
+                    if (enc != null && enc.toLowerCase().contains("gzip")) {
+                        in = new GZIPInputStream(in);
+                    }
+                    text = read(in);
                 }
             } catch (Exception ignored) {
                 // Some HEAD responses have no stream at all.
             }
             c.disconnect();
 
-            RawLog.request(method, url, code, body);
-            return new Res(code, body, url, headers);
+            RawLog.request(verb + (override != null ? " (as POST)" : ""), url, code, text);
+            return new Res(code, text, url, headers, override);
         } catch (Exception e) {
-            RawLog.failure(method, url, e);
+            RawLog.failure(verb, url, e);
             throw e;
+        }
+    }
+
+    /**
+     * HttpURLConnection only accepts a fixed set of verbs. PATCH is not one of
+     * them, so try the field directly and fall back to POST + override header.
+     */
+    private static String applyMethod(HttpURLConnection c, String verb) throws Exception {
+        try {
+            c.setRequestMethod(verb);
+            return null;
+        } catch (java.net.ProtocolException e) {
+            if (!"PATCH".equals(verb)) {
+                throw new Exception(verb + " is not supported by Android's HTTP stack.");
+            }
+        }
+        try {
+            java.lang.reflect.Field f = HttpURLConnection.class.getDeclaredField("method");
+            f.setAccessible(true);
+            f.set(c, verb);
+            return null;
+        } catch (Exception ignored) {
+            c.setRequestMethod("POST");
+            return "override";
         }
     }
 

@@ -16,7 +16,13 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 
-/** Collapsible raw entries, one card per request, filterable by host. */
+/**
+ * Collapsible raw entries, one card per request, filterable by host.
+ *
+ * <p>The body text is only handed to the TextView when the card is open. Binding
+ * a closed card to a 12 KB monospace, selectable string is what used to freeze
+ * the screen — most of those strings were never read.
+ */
 public class RawAdapter extends RecyclerView.Adapter<RawAdapter.VH> {
 
     private final List<RawLog.Entry> all = new ArrayList<>();
@@ -66,9 +72,15 @@ public class RawAdapter extends RecyclerView.Adapter<RawAdapter.VH> {
 
         holder.title.setText(e.title);
         holder.meta.setText(e.status + " · " + size(e.size()));
-        holder.body.setText(e.body);
-        holder.body.setVisibility(open ? View.VISIBLE : View.GONE);
         holder.chevron.setRotation(open ? 180f : 0f);
+
+        if (open) {
+            holder.body.setText(e.body);
+            holder.body.setVisibility(View.VISIBLE);
+        } else {
+            holder.body.setText(null);
+            holder.body.setVisibility(View.GONE);
+        }
 
         holder.header.setOnClickListener(v -> {
             int pos = holder.getBindingAdapterPosition();

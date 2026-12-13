@@ -99,10 +99,13 @@ public class ToolActivity extends AppCompatActivity {
         adapter = new ResultAdapter();
         list.setLayoutManager(new LinearLayoutManager(this));
         list.setAdapter(adapter);
+        list.setHasFixedSize(true);
 
         rawAdapter = new RawAdapter();
         rawList.setLayoutManager(new LinearLayoutManager(this));
         rawList.setAdapter(rawAdapter);
+        rawList.setHasFixedSize(true);
+        rawList.setItemViewCacheSize(4);
 
         rawChips.setOnCheckedStateChangeListener((group, checkedIds) -> {
             if (checkedIds.isEmpty()) {

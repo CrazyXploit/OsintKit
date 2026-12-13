@@ -8,8 +8,11 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Records everything a tool actually received, one entry per HTTP call, so the Raw
- * tab can list them separately and filter by site instead of showing one huge blob.
+ * Records what a tool actually received, one entry per HTTP call, so the Raw tab
+ * can list them separately and filter by site instead of showing one huge blob.
+ *
+ * <p>Bodies are capped hard: a phone has to lay this text out in a TextView, and
+ * 40 KB per card is what made the Raw tab stutter.
  */
 public final class RawLog {
 
@@ -33,9 +36,9 @@ public final class RawLog {
     }
 
     private static final Object LOCK = new Object();
-    private static final int MAX_ENTRIES = 300;
-    private static final int MAX_BODY = 40_000;
-    private static final int MAX_TOTAL = 800_000;
+    private static final int MAX_ENTRIES = 60;
+    private static final int MAX_BODY = 12_000;
+    private static final int MAX_TOTAL = 240_000;
 
     private static final List<Entry> ENTRIES = new ArrayList<>();
     private static int total = 0;
@@ -62,10 +65,8 @@ public final class RawLog {
 
     public static void request(String method, String url, int code, String body) {
         String pretty = pretty(body);
-        String host = hostOf(url);
-        String title = shortUrl(url);
         String text = method + " " + url + "\n\n" + pretty;
-        add(new Entry(host, title, "HTTP " + code, text));
+        add(new Entry(hostOf(url), shortUrl(url), "HTTP " + code, text));
     }
 
     public static void failure(String method, String url, Exception e) {
@@ -139,7 +140,8 @@ public final class RawLog {
             out = body;
         }
         if (out.length() > MAX_BODY) {
-            out = out.substring(0, MAX_BODY) + "\n… truncated (" + out.length() + " chars total)";
+            out = out.substring(0, MAX_BODY) + "\n… cut at " + MAX_BODY + " of "
+                    + out.length() + " chars to keep the list smooth";
         }
         return out;
     }

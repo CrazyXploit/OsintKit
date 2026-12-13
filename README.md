@@ -11,7 +11,9 @@ download from the run's **Artifacts** section.
 
 | Tool | What it does | Public source |
 |---|---|---|
-| Username scan | One handle across 28 sites, with per-site detection rules | each site itself |
+| API composer | Any method, headers, body — send, read, save, replay | whatever you point it at |
+| Username scan | One handle across 13 sites that answer 200/404 honestly | each site itself |
+| Instagram profile | Followers, bio, verified flag, avatar — public data only | ig-k1jod.vercel.app |
 | Domain recon | RDAP/WHOIS, A/AAAA/MX/NS/TXT/CAA, certificate hosts | rdap.org, dns.google, crt.sh |
 | IP & host intel | Owner, ASN, geo, reverse DNS (two providers) | ipwho.is → ipapi.co, dns.google |
 | Email recon | MX, SPF, DMARC, DKIM, breach exposure | dns.google, xposedornot.com |
@@ -40,23 +42,59 @@ download from the run's **Artifacts** section.
 Sort with the toolbar icon: **found first** (default) or **A–Z**. Copy the whole
 result set, or every raw card, with the copy icon.
 
+## Instagram profile
+
+The **Instagram profile** tool calls an HTTPS endpoint and reads only what a
+logged-out visitor already sees: handle, display name, follower / following /
+post counts, verified flag, private flag, bio, page summary, external link and
+avatar URL. No login, no private accounts, no post scraping.
+
+Type `cristiano`, or `post:<shortcode>` for a single post, or paste any full
+`https://` URL to point it at a different endpoint. Recent posts usually come
+back empty — the logged-out page carries no shortcodes — and the app says so
+instead of pretending it failed.
+
+## API composer
+
+A Postman-style screen: pick a verb from GET / POST / PUT / PATCH / DELETE / HEAD /
+OPTIONS / CONNECT / TRACE, paste a URL, add any number of headers, write a JSON
+body, then Send. Three tabs follow — **Request**, **Parsed** (status, time,
+content type, and the JSON flattened into rows) and **Raw** (the exact bytes,
+filterable by host).
+
+Notes that matter on Android:
+
+- `PATCH` is not in `HttpURLConnection`'s allowed list. The app sets it directly
+  first, and if the runtime refuses, sends `POST` with
+  `X-HTTP-Method-Override: PATCH` and tells you it did.
+- `CONNECT` is a proxy tunnel verb and is rejected with a clear message.
+- Gzip responses are decoded, so `Accept-Encoding: gzip` in your own headers is safe.
+
+### Saving, and surviving an uninstall
+
+Requests save into the app immediately. That storage dies with the app, so there is
+also a mirror: **⋮ → Backup folder…**, pick any folder with the system picker, and
+every save writes `osintkit-api-requests.json` there.
+
+After reinstalling: **⋮ → Backup folder…** again (pick the same folder), then
+**⋮ → Restore from backup**. Requests come back, newest copy winning on conflicts.
+
 ## The start screen
 
 The app opens with a short intro — the radar mark pops in, the name and tagline
-fade up, then the tool grid staggers in behind it. A filter box under the header
-narrows the grid as you type, so 16 tools never become a wall of cards.
+fade up, then the tool grid staggers in behind it. Behind everything sits a slow
+symmetric backdrop: concentric loops with ten spokes rotating at 25 fps, drawn
+inside its own view so nothing else repaints. Cards dip slightly when you press
+them. A filter box under the header narrows the grid as you type.
 
-## Why a site can say "inconclusive"
+## What was removed, and why
 
-The username scan does not guess. Each site carries a detection mode:
-
-- plain status code — 200 exists, 404 does not
-- body marker — some sites answer 200 for a missing profile, so the page text decides
-- **JS-only** — Instagram, X, TikTok and friends render in a browser and answer
-  the same thing for everyone. No request is made and no claim is made; the row
-  opens the page so you can check by hand.
-
-That is why a JS-only site never says "found" when it cannot know.
+Instagram, X, TikTok, Threads, Pinterest, Medium, Behance, Kaggle, Replit,
+HackerOne, TryHackMe, Telegram, Steam, Twitch and Hacker News are no longer in the
+username scan. Every one of them either renders in a browser or answers 200 for
+handles that do not exist, so their rows were guesses. What is left — 13 sites —
+answers 200 for a real profile and 404 for a missing one, which is a result you can
+act on.
 
 ## Build locally
 
@@ -109,6 +147,12 @@ app/src/main/java/in/kunal/osintkit/
 
 ## Scope and limits
 
+- Raw payloads are cut at 12 KB per request. Enough to read a JSON answer, small
+  enough that a 2012 phone lays the list out without dropping frames.
+- Not included on purpose: the SMC insurance VAHAN endpoint that returns owner
+  name, chassis and engine numbers for any plate. That data is restricted under
+  the Motor Vehicles Act and the DPDP Act, and it is a stalking tool more than a
+  research one. The plate/RTO tool decodes the number and says so.
 - Free APIs rate-limit. A 429 is reported as "rate-limited", not as "nothing found".
 - Carrier and area data is the original allocation, not the ported operator.
 - Breach data comes from XposedOrNot's free tier; it is not exhaustive.

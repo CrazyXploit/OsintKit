@@ -13,6 +13,7 @@ import in.kunal.osintkit.modules.HashTool;
 import in.kunal.osintkit.modules.HttpHeaders;
 import in.kunal.osintkit.modules.IfscLookup;
 import in.kunal.osintkit.modules.IpIntel;
+import in.kunal.osintkit.modules.InstagramProfile;
 import in.kunal.osintkit.modules.PhoneIntel;
 import in.kunal.osintkit.modules.PincodeLookup;
 import in.kunal.osintkit.modules.RedirectTrace;
@@ -29,10 +30,19 @@ public final class ToolRegistry {
     public static List<Tool> all() {
         List<Tool> tools = new ArrayList<>();
 
+        tools.add(new Tool("compose", "API composer",
+                "Any method, headers, body — save and replay", R.drawable.ic_tool_compose,
+                "", false, null, ComposeActivity.class));
+
         tools.add(new Tool("username", "Username scan",
-                "One handle across 28 public sites", R.drawable.ic_tool_username,
+                "One handle across 13 status-verified sites", R.drawable.ic_tool_username,
                 "e.g. torvalds", false,
                 UsernameScan::run));
+
+        tools.add(new Tool("instagram", "Instagram profile",
+                "Followers, bio, verified — public data only", R.drawable.ic_tool_instagram,
+                "e.g. cristiano  ·  post:<code>  ·  or a URL", false,
+                InstagramProfile::run));
 
         tools.add(new Tool("domain", "Domain recon",
                 "RDAP/WHOIS, DNS records, certificate hosts", R.drawable.ic_tool_domain,

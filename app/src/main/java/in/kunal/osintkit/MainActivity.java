@@ -27,6 +27,7 @@ public class MainActivity extends AppCompatActivity {
     private RecyclerView grid;
     private EditText search;
     private ToolAdapter adapter;
+    private LoopBackdrop backdrop;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -39,6 +40,9 @@ public class MainActivity extends AppCompatActivity {
 
         grid = findViewById(R.id.tools);
         grid.setLayoutManager(new GridLayoutManager(this, 2));
+        grid.setHasFixedSize(true);
+
+        backdrop = findViewById(R.id.backdrop);
 
         search = findViewById(R.id.search);
         search.addTextChangedListener(new TextWatcher() {
@@ -59,6 +63,22 @@ public class MainActivity extends AppCompatActivity {
         });
 
         playIntro();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (backdrop != null) {
+            backdrop.start();
+        }
+    }
+
+    @Override
+    protected void onPause() {
+        if (backdrop != null) {
+            backdrop.stop();
+        }
+        super.onPause();
     }
 
     /** Logo pops in, name and tagline fade up, then the grid staggers in behind it. */
@@ -115,6 +135,10 @@ public class MainActivity extends AppCompatActivity {
 
     private void attachGrid() {
         adapter = new ToolAdapter(tools, tool -> {
+            if (tool.screen != null) {
+                startActivity(new Intent(MainActivity.this, tool.screen));
+                return;
+            }
             Intent i = new Intent(MainActivity.this, ToolActivity.class);
             i.putExtra(ToolActivity.EXTRA_TOOL_ID, tool.id);
             startActivity(i);

@@ -29,6 +29,13 @@
             android:parentActivityName=".MainActivity"
             android:theme="@style/Theme.OsintKit" />
 
+        <activity
+            android:name=".ComposeActivity"
+            android:exported="false"
+            android:parentActivityName=".MainActivity"
+            android:theme="@style/Theme.OsintKit"
+            android:windowSoftInputMode="adjustResize" />
+
     </application>
 
 </manifest>
