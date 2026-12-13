@@ -104,24 +104,41 @@
             android:paddingTop="2dp"
             android:paddingBottom="12dp" />
 
-        <ScrollView
-            android:id="@+id/rawScroll"
+        <LinearLayout
+            android:id="@+id/rawPane"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:padding="16dp"
+            android:orientation="vertical"
             android:visibility="gone">
 
-            <TextView
-                android:id="@+id/rawText"
+            <HorizontalScrollView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:fontFamily="monospace"
-                android:lineSpacingExtra="2dp"
-                android:textColor="@color/muted"
-                android:textIsSelectable="true"
-                android:textSize="11sp" />
+                android:paddingStart="14dp"
+                android:paddingTop="2dp"
+                android:paddingEnd="14dp"
+                android:paddingBottom="2dp"
+                android:scrollbars="none">
 
-        </ScrollView>
+                <com.google.android.material.chip.ChipGroup
+                    android:id="@+id/rawChips"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    app:selectionRequired="true"
+                    app:singleLine="true"
+                    app:singleSelection="true" />
+
+            </HorizontalScrollView>
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/rawList"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:clipToPadding="false"
+                android:paddingBottom="12dp" />
+
+        </LinearLayout>
 
         <LinearLayout
             android:id="@+id/empty"

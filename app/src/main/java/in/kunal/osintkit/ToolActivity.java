@@ -15,6 +15,8 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.button.MaterialButton;
+import com.google.android.material.chip.Chip;
+import com.google.android.material.chip.ChipGroup;
 import com.google.android.material.progressindicator.LinearProgressIndicator;
 import com.google.android.material.tabs.TabLayout;
 import com.google.android.material.textfield.TextInputEditText;
@@ -28,7 +30,7 @@ import java.util.concurrent.Executors;
 
 /**
  * Runs a tool on a background thread, then shows the parsed rows and the raw
- * payload it came from, with sorting and copy-out.
+ * payload it came from — one collapsible card per request, filterable by site.
  */
 public class ToolActivity extends AppCompatActivity {
 
@@ -47,16 +49,18 @@ public class ToolActivity extends AppCompatActivity {
     private MaterialButton runButton;
     private LinearProgressIndicator progress;
     private TextView note;
-    private TextView rawText;
-    private View rawScroll;
+    private View rawPane;
+    private ChipGroup rawChips;
+    private RecyclerView rawList;
     private View empty;
     private RecyclerView list;
     private TabLayout tabs;
     private ResultAdapter adapter;
+    private RawAdapter rawAdapter;
 
     private SortMode sortMode = SortMode.STATUS;
     private List<Result> last = new ArrayList<>();
-    private String lastRaw = "";
+    private List<RawLog.Entry> lastEntries = new ArrayList<>();
     private boolean showingRaw = false;
 
     @Override
@@ -85,8 +89,9 @@ public class ToolActivity extends AppCompatActivity {
         runButton = findViewById(R.id.run);
         progress = findViewById(R.id.progress);
         note = findViewById(R.id.note);
-        rawText = findViewById(R.id.rawText);
-        rawScroll = findViewById(R.id.rawScroll);
+        rawPane = findViewById(R.id.rawPane);
+        rawChips = findViewById(R.id.rawChips);
+        rawList = findViewById(R.id.rawList);
         empty = findViewById(R.id.empty);
         list = findViewById(R.id.results);
         tabs = findViewById(R.id.tabs);
@@ -94,6 +99,20 @@ public class ToolActivity extends AppCompatActivity {
         adapter = new ResultAdapter();
         list.setLayoutManager(new LinearLayoutManager(this));
         list.setAdapter(adapter);
+
+        rawAdapter = new RawAdapter();
+        rawList.setLayoutManager(new LinearLayoutManager(this));
+        rawList.setAdapter(rawAdapter);
+
+        rawChips.setOnCheckedStateChangeListener((group, checkedIds) -> {
+            if (checkedIds.isEmpty()) {
+                rawAdapter.filter(null);
+                return;
+            }
+            View chip = group.findViewById(checkedIds.get(0));
+            rawAdapter.filter(chip == null || chip.getTag() == null
+                    ? null : String.valueOf(chip.getTag()));
+        });
 
         tabs.addTab(tabs.newTab().setText("Parsed"));
         tabs.addTab(tabs.newTab().setText("Raw"));
@@ -119,11 +138,11 @@ public class ToolActivity extends AppCompatActivity {
             lp.weight = 0f;
             runButton.setLayoutParams(lp);
             runButton.setText("Pick a photo");
-            note.setText("The file stays on your phone — only metadata is read.");
+            setNote("The file stays on your phone — only metadata is read.");
         } else {
             inputWrap.setHint(tool.hint);
             input.setHint(tool.hint);
-            note.setText("Tap Run. The Raw tab shows exactly what the source returned.");
+            setNote("Tap Run. The Raw tab shows exactly what the source returned.");
         }
 
         runButton.setOnClickListener(v -> {
@@ -148,6 +167,11 @@ public class ToolActivity extends AppCompatActivity {
         render();
     }
 
+    /** One place to update the status line under the button. */
+    private void setNote(String base) {
+        note.setText(base);
+    }
+
     private boolean onMenu(MenuItem item) {
         if (item.getItemId() == R.id.action_sort) {
             sortMode = sortMode == SortMode.STATUS ? SortMode.AZ : SortMode.STATUS;
@@ -164,10 +188,10 @@ public class ToolActivity extends AppCompatActivity {
 
     private void copyAll() {
         if (showingRaw) {
-            if (lastRaw.isEmpty()) {
+            if (lastEntries.isEmpty()) {
                 Ui.toast(this, "Nothing to copy yet");
             } else {
-                Ui.copy(this, "Raw response", lastRaw);
+                Ui.copy(this, "Raw response", RawLog.text(lastEntries));
             }
             return;
         }
@@ -189,19 +213,36 @@ public class ToolActivity extends AppCompatActivity {
             sortItem.setVisible(!raw);
         }
 
-        View in = raw ? rawScroll : list;
-        View out = raw ? list : rawScroll;
+        View in = raw ? rawPane : list;
+        View out = raw ? list : rawPane;
         out.setVisibility(View.GONE);
         in.setAlpha(0f);
         in.setVisibility(View.VISIBLE);
         in.animate().alpha(1f).setDuration(150).start();
 
-        if (raw) {
-            rawText.setText(lastRaw.isEmpty() ? "(run a tool first)" : lastRaw);
-            empty.setVisibility(View.GONE);
-        } else {
-            empty.setVisibility(adapter.getItemCount() == 0 ? View.VISIBLE : View.GONE);
+        empty.setVisibility(!raw && adapter.getItemCount() == 0 ? View.VISIBLE : View.GONE);
+    }
+
+    private void buildChips(List<RawLog.Entry> entries) {
+        rawChips.removeAllViews();
+        addChip("All sites", null, entries.size() > 1);
+        for (String host : rawAdapter.hosts()) {
+            addChip(host, host, false);
         }
+        if (rawChips.getChildCount() > 0) {
+            Chip first = (Chip) rawChips.getChildAt(0);
+            first.setChecked(true);
+        }
+    }
+
+    private void addChip(String text, String host, boolean checked) {
+        Chip chip = new Chip(this);
+        chip.setText(text);
+        chip.setTag(host);
+        chip.setCheckable(true);
+        chip.setChecked(checked);
+        chip.setTextSize(12f);
+        rawChips.addView(chip);
     }
 
     private static int rank(int kind) {
@@ -247,16 +288,16 @@ public class ToolActivity extends AppCompatActivity {
 
         adapter.clear();
         last = new ArrayList<>();
-        lastRaw = "";
+        lastEntries = new ArrayList<>();
         progress.setVisibility(View.VISIBLE);
         runButton.setEnabled(false);
-        note.setText("Working…");
+        setNote("Working…");
 
         final String q = query.trim();
         pool.execute(() -> {
             long started = System.currentTimeMillis();
             List<Result> results;
-            String raw;
+            List<RawLog.Entry> entries;
             try {
                 RawLog.begin();
                 results = tool.runner.run(ToolActivity.this, q);
@@ -265,35 +306,41 @@ public class ToolActivity extends AppCompatActivity {
                 results = new ArrayList<>();
                 results.add(new Result("Error", msg, Result.BAD));
             } finally {
-                raw = RawLog.end();
-            }
-            if (raw.startsWith("(this tool")) {
-                raw = offlineDump(results);
+                entries = RawLog.end();
             }
             long elapsed = System.currentTimeMillis() - started;
 
+            if (entries.isEmpty()) {
+                List<RawLog.Entry> offline = new ArrayList<>();
+                offline.add(new RawLog.Entry("offline", "Offline tool output", "local",
+                        offlineText(results)));
+                entries = offline;
+            }
+
             final List<Result> done = results;
-            final String captured = raw;
+            final List<RawLog.Entry> captured = entries;
             runOnUiThread(() -> {
                 if (isFinishing() || isDestroyed()) {
                     return;
                 }
                 last = done;
-                lastRaw = captured;
+                lastEntries = captured;
+                rawAdapter.setEntries(captured);
+                buildChips(captured);
                 render();
                 progress.setVisibility(View.GONE);
                 runButton.setEnabled(true);
-                note.setText(done.size() + " rows · " + elapsed + " ms · tap a row to copy or open");
+                setNote(done.size() + " rows · " + captured.size() + " raw · " + elapsed + " ms");
 
                 boolean failed = done.size() == 1 && done.get(0).kind == Result.BAD;
-                if (failed && !captured.startsWith("(this tool") && tabs.getTabAt(1) != null) {
+                if (failed && tabs.getTabAt(1) != null) {
                     tabs.selectTab(tabs.getTabAt(1));
                 }
             });
         });
     }
 
-    private static String offlineDump(List<Result> results) {
+    private static String offlineText(List<Result> results) {
         StringBuilder sb = new StringBuilder();
         sb.append("(no network calls — this tool runs offline)\n\nParsed output:\n");
         for (Result r : results) {

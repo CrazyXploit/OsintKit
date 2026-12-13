@@ -3,16 +3,22 @@ package in.kunal.osintkit;
 import java.util.ArrayList;
 import java.util.List;
 
+import in.kunal.osintkit.modules.Decoder;
 import in.kunal.osintkit.modules.DomainRecon;
 import in.kunal.osintkit.modules.DorkBuilder;
 import in.kunal.osintkit.modules.EmailRecon;
 import in.kunal.osintkit.modules.ExifMeta;
+import in.kunal.osintkit.modules.HashId;
 import in.kunal.osintkit.modules.HashTool;
 import in.kunal.osintkit.modules.HttpHeaders;
+import in.kunal.osintkit.modules.IfscLookup;
 import in.kunal.osintkit.modules.IpIntel;
 import in.kunal.osintkit.modules.PhoneIntel;
+import in.kunal.osintkit.modules.PincodeLookup;
 import in.kunal.osintkit.modules.RedirectTrace;
+import in.kunal.osintkit.modules.TaxIdCheck;
 import in.kunal.osintkit.modules.UsernameScan;
+import in.kunal.osintkit.modules.VehicleRto;
 
 /** The single place where tools are registered. Add a tool here and it shows up in the grid. */
 public final class ToolRegistry {
@@ -47,6 +53,36 @@ public final class ToolRegistry {
                 "Validate, format, carrier, area — offline", R.drawable.ic_tool_phone,
                 "e.g. +91 98765 43210", false,
                 PhoneIntel::run));
+
+        tools.add(new Tool("ifsc", "IFSC lookup",
+                "Bank, branch, address, MICR, NEFT/UPI", R.drawable.ic_tool_ifsc,
+                "e.g. HDFC0001234", false,
+                IfscLookup::run));
+
+        tools.add(new Tool("pincode", "PIN code lookup",
+                "District, state and post offices under a PIN", R.drawable.ic_tool_pincode,
+                "e.g. 110001", false,
+                PincodeLookup::run));
+
+        tools.add(new Tool("vehicle", "Vehicle plate / RTO",
+                "State, RTO office, series — offline", R.drawable.ic_tool_vehicle,
+                "e.g. KA01AB1234", false,
+                VehicleRto::run));
+
+        tools.add(new Tool("taxid", "PAN · GSTIN · UPI",
+                "Structure, GSTIN checksum, UPI provider", R.drawable.ic_tool_taxid,
+                "PAN, GSTIN or name@bank", false,
+                TaxIdCheck::run));
+
+        tools.add(new Tool("decoder", "Decoder",
+                "JWT, Base64, hex, URL, HTML, ROT13, binary", R.drawable.ic_tool_decode,
+                "Paste anything encoded", false,
+                Decoder::run));
+
+        tools.add(new Tool("hashid", "Hash identifier",
+                "What kind of hash is this — offline", R.drawable.ic_tool_hashid,
+                "Paste a hash", false,
+                HashId::run));
 
         tools.add(new Tool("exif", "Photo metadata",
                 "EXIF, GPS, camera, hashes", R.drawable.ic_tool_exif,

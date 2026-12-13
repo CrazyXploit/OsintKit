@@ -21,17 +21,30 @@ download from the run's **Artifacts** section.
 | Redirect trace | Follows short links hop by hop | the target host |
 | HTTP headers | Status, server, HSTS/CSP/XFO posture | the target host |
 | Dork builder | Ready-to-tap search queries | Google, Bing, GitHub, others |
+| IFSC lookup | Bank, branch, address, MICR, NEFT/UPI flags | ifsc.razorpay.com |
+| PIN code lookup | District, state, every post office under a PIN | api.postalpincode.in |
+| Vehicle plate / RTO | State, RTO office, series — fully offline | on-device only |
+| PAN · GSTIN · UPI | PAN structure, GSTIN checksum, UPI provider | on-device only |
+| Decoder | JWT, Base64, hex, URL, HTML entities, ROT13, binary | on-device only |
+| Hash identifier | What kind of hash a string is | on-device only |
 
 ## Two views on every result
 
 - **Parsed** — the readable rows, colour-coded by outcome (green found, amber
   inconclusive, red missing/failed). Tap a row to copy it or open its link.
-- **Raw** — the exact HTTP request, status code and response body that produced
-  those rows, pretty-printed JSON and all. Offline tools list their parsed output
-  instead. When something looks wrong, this tab tells you why in one look.
+- **Raw** — one collapsible card per HTTP request: the URL, status code, payload
+  size and the body itself, pretty-printed. Chips along the top filter to a single
+  site, so you can look at just `instagram.com` or just `dns.google` instead of
+  scrolling one giant blob. Offline tools list their parsed output as one card.
 
 Sort with the toolbar icon: **found first** (default) or **A–Z**. Copy the whole
-result set, or the whole raw payload, with the copy icon.
+result set, or every raw card, with the copy icon.
+
+## The start screen
+
+The app opens with a short intro — the radar mark pops in, the name and tagline
+fade up, then the tool grid staggers in behind it. A filter box under the header
+narrows the grid as you type, so 16 tools never become a wall of cards.
 
 ## Why a site can say "inconclusive"
 
@@ -85,7 +98,8 @@ app/src/main/java/in/kunal/osintkit/
 ├── Tool.java              tool metadata + Runner interface
 ├── ToolRegistry.java      the list of tools
 ├── Net.java               HTTP + DNS-over-HTTPS helper
-├── RawLog.java            captures every request for the Raw tab
+├── RawLog.java            captures every request as a separate entry
+├── RawAdapter.java        collapsible raw cards
 ├── Result.java            one result row
 ├── ResultAdapter.java     result rendering
 ├── ToolAdapter.java       grid rendering + entrance animation

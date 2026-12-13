@@ -10,24 +10,47 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 
-/** Two-column grid of tool cards, with a staggered entrance on first bind. */
+/** Two-column grid of tool cards, filterable, with a staggered entrance on first bind. */
 public class ToolAdapter extends RecyclerView.Adapter<ToolAdapter.VH> {
 
     public interface OnToolClick {
         void onToolClick(Tool tool);
     }
 
-    private final List<Tool> tools;
+    private final List<Tool> all;
+    private final List<Tool> visible = new ArrayList<>();
     private final OnToolClick listener;
     private final Set<Integer> animated = new HashSet<>();
+    private String query = "";
 
-    public ToolAdapter(List<Tool> tools, OnToolClick listener) {
-        this.tools = tools;
+    public ToolAdapter(List<Tool> all, OnToolClick listener) {
+        this.all = all;
         this.listener = listener;
+        refilter();
+    }
+
+    public void setQuery(String q) {
+        query = q == null ? "" : q.trim().toLowerCase(Locale.US);
+        animated.clear();
+        refilter();
+        notifyDataSetChanged();
+    }
+
+    private void refilter() {
+        visible.clear();
+        for (Tool t : all) {
+            if (query.isEmpty()
+                    || t.title.toLowerCase(Locale.US).contains(query)
+                    || t.subtitle.toLowerCase(Locale.US).contains(query)) {
+                visible.add(t);
+            }
+        }
     }
 
     @NonNull
@@ -40,7 +63,7 @@ public class ToolAdapter extends RecyclerView.Adapter<ToolAdapter.VH> {
 
     @Override
     public void onBindViewHolder(@NonNull VH holder, int position) {
-        Tool t = tools.get(position);
+        Tool t = visible.get(position);
         holder.icon.setImageResource(t.icon);
         holder.title.setText(t.title);
         holder.subtitle.setText(t.subtitle);
@@ -52,7 +75,7 @@ public class ToolAdapter extends RecyclerView.Adapter<ToolAdapter.VH> {
             holder.itemView.animate()
                     .alpha(1f)
                     .translationY(0f)
-                    .setStartDelay(position * 45L)
+                    .setStartDelay(position * 40L)
                     .setDuration(280)
                     .setInterpolator(new DecelerateInterpolator())
                     .start();
@@ -64,7 +87,7 @@ public class ToolAdapter extends RecyclerView.Adapter<ToolAdapter.VH> {
 
     @Override
     public int getItemCount() {
-        return tools.size();
+        return visible.size();
     }
 
     static class VH extends RecyclerView.ViewHolder {
