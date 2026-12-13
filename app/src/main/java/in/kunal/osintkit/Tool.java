@@ -14,18 +14,19 @@ public class Tool {
     public final String id;
     public final String title;
     public final String subtitle;
-    public final String glyph;
+    /** Line icon shown in the tool grid. */
+    public final int icon;
     public final String hint;
     /** True when the tool takes a picked file instead of typed text. */
     public final boolean filePicker;
     public final Runner runner;
 
-    public Tool(String id, String title, String subtitle, String glyph,
+    public Tool(String id, String title, String subtitle, int icon,
                 String hint, boolean filePicker, Runner runner) {
         this.id = id;
         this.title = title;
         this.subtitle = subtitle;
-        this.glyph = glyph;
+        this.icon = icon;
         this.hint = hint;
         this.filePicker = filePicker;
         this.runner = runner;

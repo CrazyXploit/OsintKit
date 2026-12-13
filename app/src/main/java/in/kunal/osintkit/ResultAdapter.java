@@ -13,22 +13,25 @@ import androidx.recyclerview.widget.RecyclerView;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Result rows: tap to copy, or open when the row carries a link. */
+/** Result rows: coloured status bar, tap to copy, or open when the row carries a link. */
 public class ResultAdapter extends RecyclerView.Adapter<ResultAdapter.VH> {
 
     private final List<Result> items = new ArrayList<>();
 
     public void submit(List<Result> results) {
+        int old = items.size();
         items.clear();
-        if (results != null) {
-            items.addAll(results);
+        if (old > 0) {
+            notifyItemRangeRemoved(0, old);
         }
-        notifyDataSetChanged();
+        if (results != null && !results.isEmpty()) {
+            items.addAll(results);
+            notifyItemRangeInserted(0, items.size());
+        }
     }
 
     public void clear() {
-        items.clear();
-        notifyDataSetChanged();
+        submit(null);
     }
 
     public List<Result> items() {
@@ -62,11 +65,16 @@ public class ResultAdapter extends RecyclerView.Adapter<ResultAdapter.VH> {
             case Result.BAD:
                 color = R.color.bad;
                 break;
+            case Result.INFO:
+                color = R.color.info;
+                break;
             default:
                 color = R.color.text;
                 break;
         }
-        holder.value.setTextColor(ContextCompat.getColor(ctx, color));
+        int resolved = ContextCompat.getColor(ctx, color);
+        holder.bar.setBackgroundColor(resolved);
+        holder.value.setTextColor(r.kind == Result.INFO ? ContextCompat.getColor(ctx, R.color.text) : resolved);
 
         holder.itemView.setOnClickListener(v -> {
             if (r.link != null && !r.link.isEmpty()) {
@@ -88,11 +96,13 @@ public class ResultAdapter extends RecyclerView.Adapter<ResultAdapter.VH> {
     }
 
     static class VH extends RecyclerView.ViewHolder {
+        final View bar;
         final TextView label;
         final TextView value;
 
         VH(View v) {
             super(v);
+            bar = v.findViewById(R.id.bar);
             label = v.findViewById(R.id.label);
             value = v.findViewById(R.id.value);
         }

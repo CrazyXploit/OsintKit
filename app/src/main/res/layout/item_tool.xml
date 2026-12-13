@@ -16,17 +16,25 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:minHeight="132dp"
+        android:minHeight="140dp"
         android:orientation="vertical"
         android:padding="14dp">
 
-        <TextView
-            android:id="@+id/glyph"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="◎"
-            android:textColor="@color/accent"
-            android:textSize="22sp" />
+        <FrameLayout
+            android:layout_width="42dp"
+            android:layout_height="42dp"
+            android:background="@drawable/bg_icon_badge">
+
+            <ImageView
+                android:id="@+id/icon"
+                android:layout_width="22dp"
+                android:layout_height="22dp"
+                android:layout_gravity="center"
+                android:contentDescription="@null"
+                android:src="@drawable/ic_tool_username"
+                android:tint="@color/accent" />
+
+        </FrameLayout>
 
         <TextView
             android:id="@+id/title"

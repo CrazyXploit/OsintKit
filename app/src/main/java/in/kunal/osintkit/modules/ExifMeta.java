@@ -68,9 +68,7 @@ public final class ExifMeta {
             }
         }
 
-        out.add(new Result("Width × height",
-                exif.getAttribute(ExifInterface.TAG_IMAGE_WIDTH) + " × "
-                        + exif.getAttribute(ExifInterface.TAG_IMAGE_LENGTH), Result.INFO));
+        out.add(new Result("Width × height", dimensions(exif), Result.INFO));
 
         double[] latLong = exif.getLatLong();
         if (latLong != null) {
@@ -95,6 +93,15 @@ public final class ExifMeta {
         out.add(new Result("SHA-256", hashes[0], Result.INFO));
         out.add(new Result("MD5", hashes[1], Result.INFO));
         return out;
+    }
+
+    private static String dimensions(ExifInterface exif) {
+        String w = exif.getAttribute(ExifInterface.TAG_IMAGE_WIDTH);
+        String h = exif.getAttribute(ExifInterface.TAG_IMAGE_LENGTH);
+        if (w == null && h == null) {
+            return "not recorded";
+        }
+        return (w == null ? "?" : w) + " × " + (h == null ? "?" : h);
     }
 
     private static String displayName(ContentResolver cr, Uri uri) {

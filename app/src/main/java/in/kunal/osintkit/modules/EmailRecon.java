@@ -61,7 +61,13 @@ public final class EmailRecon {
 
         try {
             Net.Res r = Net.get("https://api.xposedornot.com/v1/check-email/" + Net.enc(email));
-            if (r.code == 404 || r.body.toLowerCase().contains("not found")) {
+            if (r.code == 401 || r.code == 403) {
+                out.add(new Result("Breach exposure",
+                        "breach API refused the request (HTTP " + r.code + ")", Result.WARN));
+            } else if (r.code == 429) {
+                out.add(new Result("Breach exposure",
+                        "rate-limited by the breach API — retry in a minute", Result.WARN));
+            } else if (r.code == 404 || r.body.toLowerCase().contains("not found")) {
                 out.add(new Result("Breach exposure", "no known breaches", Result.OK));
             } else {
                 Set<String> names = parseBreaches(r.body);

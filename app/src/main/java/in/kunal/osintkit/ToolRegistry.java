@@ -24,52 +24,52 @@ public final class ToolRegistry {
         List<Tool> tools = new ArrayList<>();
 
         tools.add(new Tool("username", "Username scan",
-                "One handle across 28 public sites", "\u25CF",
+                "One handle across 28 public sites", R.drawable.ic_tool_username,
                 "e.g. torvalds", false,
                 UsernameScan::run));
 
         tools.add(new Tool("domain", "Domain recon",
-                "RDAP/WHOIS, DNS records, certificate hosts", "\u25C6",
+                "RDAP/WHOIS, DNS records, certificate hosts", R.drawable.ic_tool_domain,
                 "e.g. example.com", false,
                 DomainRecon::run));
 
         tools.add(new Tool("ip", "IP & host intel",
-                "Owner, ASN, geo, reverse DNS", "\u25B2",
+                "Owner, ASN, geo, reverse DNS", R.drawable.ic_tool_ip,
                 "e.g. 8.8.8.8 or github.com", false,
                 IpIntel::run));
 
         tools.add(new Tool("email", "Email recon",
-                "MX, SPF, DMARC, DKIM, breach exposure", "@",
+                "MX, SPF, DMARC, DKIM, breach exposure", R.drawable.ic_tool_email,
                 "e.g. you@example.com", false,
                 EmailRecon::run));
 
         tools.add(new Tool("phone", "Phone intel",
-                "Validate, format, carrier, area — offline", "#",
+                "Validate, format, carrier, area — offline", R.drawable.ic_tool_phone,
                 "e.g. +91 98765 43210", false,
                 PhoneIntel::run));
 
         tools.add(new Tool("exif", "Photo metadata",
-                "EXIF, GPS, camera, hashes", "\u25A0",
+                "EXIF, GPS, camera, hashes", R.drawable.ic_tool_exif,
                 "Pick a photo", true,
                 ExifMeta::run));
 
         tools.add(new Tool("hash", "Hash & encode",
-                "MD5, SHA-1/256/512, Base64, hex, URL", "\u25C7",
+                "MD5, SHA-1/256/512, Base64, hex, URL", R.drawable.ic_tool_hash,
                 "Any text", false,
                 HashTool::run));
 
         tools.add(new Tool("redirect", "Redirect trace",
-                "Follow short links hop by hop", "\u2192",
+                "Follow short links hop by hop", R.drawable.ic_tool_redirect,
                 "e.g. bit.ly/xxxx", false,
                 RedirectTrace::run));
 
         tools.add(new Tool("headers", "HTTP headers",
-                "Status, server, security headers", "\u2261",
+                "Status, server, security headers", R.drawable.ic_tool_headers,
                 "e.g. example.com", false,
                 HttpHeaders::run));
 
         tools.add(new Tool("dork", "Dork builder",
-                "Ready-made search queries you can tap", "\u25CB",
+                "Ready-made search queries you can tap", R.drawable.ic_tool_dork,
                 "A name, handle, domain or email", false,
                 DorkBuilder::run));
 

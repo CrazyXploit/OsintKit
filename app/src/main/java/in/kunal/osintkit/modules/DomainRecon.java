@@ -89,7 +89,8 @@ public final class DomainRecon {
         }
 
         try {
-            JSONArray arr = Net.get("https://crt.sh/?q=%25." + domain + "&output=json").jsonArray();
+            JSONArray arr = Net.get("https://crt.sh/?q=%25." + domain + "&output=json", 15000)
+                    .jsonArray();
             TreeSet<String> hosts = new TreeSet<>();
             for (int i = 0; i < arr.length(); i++) {
                 String nv = arr.getJSONObject(i).optString("name_value", "");

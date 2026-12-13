@@ -64,37 +64,48 @@ public final class Net {
         return fetch(url, "GET", TIMEOUT);
     }
 
+    public static Res get(String url, int timeoutMs) throws Exception {
+        return fetch(url, "GET", timeoutMs);
+    }
+
     public static Res fetch(String url, String method, int timeoutMs) throws Exception {
-        HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
-        c.setRequestMethod(method);
-        c.setInstanceFollowRedirects(false);
-        c.setConnectTimeout(timeoutMs);
-        c.setReadTimeout(timeoutMs);
-        c.setRequestProperty("User-Agent", UA);
-        c.setRequestProperty("Accept", "application/json, text/html;q=0.9,*/*;q=0.8");
-        c.setRequestProperty("Accept-Language", "en-IN,en;q=0.9");
-
-        int code = c.getResponseCode();
-
-        Map<String, String> headers = new LinkedHashMap<>();
-        for (Map.Entry<String, List<String>> e : c.getHeaderFields().entrySet()) {
-            if (e.getKey() == null || e.getValue() == null || e.getValue().isEmpty()) {
-                continue;
-            }
-            headers.put(e.getKey(), e.getValue().get(0));
-        }
-
-        String body = "";
         try {
-            InputStream in = code >= 400 ? c.getErrorStream() : c.getInputStream();
-            if (in != null) {
-                body = read(in);
+            HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+            c.setRequestMethod(method);
+            c.setInstanceFollowRedirects(false);
+            c.setConnectTimeout(timeoutMs);
+            c.setReadTimeout(timeoutMs);
+            c.setRequestProperty("User-Agent", UA);
+            c.setRequestProperty("Accept", "application/json, text/html;q=0.9,*/*;q=0.8");
+            c.setRequestProperty("Accept-Language", "en-IN,en;q=0.9");
+
+            int code = c.getResponseCode();
+
+            Map<String, String> headers = new LinkedHashMap<>();
+            for (Map.Entry<String, List<String>> e : c.getHeaderFields().entrySet()) {
+                if (e.getKey() == null || e.getValue() == null || e.getValue().isEmpty()) {
+                    continue;
+                }
+                headers.put(e.getKey(), e.getValue().get(0));
             }
-        } catch (Exception ignored) {
-            // Some HEAD responses have no stream at all.
+
+            String body = "";
+            try {
+                InputStream in = code >= 400 ? c.getErrorStream() : c.getInputStream();
+                if (in != null) {
+                    body = read(in);
+                }
+            } catch (Exception ignored) {
+                // Some HEAD responses have no stream at all.
+            }
+            c.disconnect();
+
+            RawLog.request(method, url, code, body);
+            return new Res(code, body, url, headers);
+        } catch (Exception e) {
+            RawLog.failure(method, url, e);
+            throw e;
         }
-        c.disconnect();
-        return new Res(code, body, url, headers);
     }
 
     private static String read(InputStream in) throws Exception {
