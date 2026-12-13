@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">OsintKit</string>
+    <string name="run">Run</string>
+    <string name="input_hint">Enter a value</string>
+    <string name="disclaimer_title">Use it on yourself</string>
+    <string name="disclaimer_body">OsintKit only queries public sources, on-device. Every lookup leaves your phone directly to those sites, so your IP is visible to them.\n\nUse it for your own footprint, for authorised security work, or for research. Using it to profile, track or harass another person can break India\'s IT Act and DPDP Act, and the laws of most countries.</string>
+</resources>

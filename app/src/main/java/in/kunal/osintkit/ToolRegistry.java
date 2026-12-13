@@ -1,0 +1,87 @@
+package in.kunal.osintkit;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import in.kunal.osintkit.modules.DomainRecon;
+import in.kunal.osintkit.modules.DorkBuilder;
+import in.kunal.osintkit.modules.EmailRecon;
+import in.kunal.osintkit.modules.ExifMeta;
+import in.kunal.osintkit.modules.HashTool;
+import in.kunal.osintkit.modules.HttpHeaders;
+import in.kunal.osintkit.modules.IpIntel;
+import in.kunal.osintkit.modules.PhoneIntel;
+import in.kunal.osintkit.modules.RedirectTrace;
+import in.kunal.osintkit.modules.UsernameScan;
+
+/** The single place where tools are registered. Add a tool here and it shows up in the grid. */
+public final class ToolRegistry {
+
+    private ToolRegistry() {
+    }
+
+    public static List<Tool> all() {
+        List<Tool> tools = new ArrayList<>();
+
+        tools.add(new Tool("username", "Username scan",
+                "One handle across 28 public sites", "\u25CF",
+                "e.g. torvalds", false,
+                UsernameScan::run));
+
+        tools.add(new Tool("domain", "Domain recon",
+                "RDAP/WHOIS, DNS records, certificate hosts", "\u25C6",
+                "e.g. example.com", false,
+                DomainRecon::run));
+
+        tools.add(new Tool("ip", "IP & host intel",
+                "Owner, ASN, geo, reverse DNS", "\u25B2",
+                "e.g. 8.8.8.8 or github.com", false,
+                IpIntel::run));
+
+        tools.add(new Tool("email", "Email recon",
+                "MX, SPF, DMARC, DKIM, breach exposure", "@",
+                "e.g. you@example.com", false,
+                EmailRecon::run));
+
+        tools.add(new Tool("phone", "Phone intel",
+                "Validate, format, carrier, area — offline", "#",
+                "e.g. +91 98765 43210", false,
+                PhoneIntel::run));
+
+        tools.add(new Tool("exif", "Photo metadata",
+                "EXIF, GPS, camera, hashes", "\u25A0",
+                "Pick a photo", true,
+                ExifMeta::run));
+
+        tools.add(new Tool("hash", "Hash & encode",
+                "MD5, SHA-1/256/512, Base64, hex, URL", "\u25C7",
+                "Any text", false,
+                HashTool::run));
+
+        tools.add(new Tool("redirect", "Redirect trace",
+                "Follow short links hop by hop", "\u2192",
+                "e.g. bit.ly/xxxx", false,
+                RedirectTrace::run));
+
+        tools.add(new Tool("headers", "HTTP headers",
+                "Status, server, security headers", "\u2261",
+                "e.g. example.com", false,
+                HttpHeaders::run));
+
+        tools.add(new Tool("dork", "Dork builder",
+                "Ready-made search queries you can tap", "\u25CB",
+                "A name, handle, domain or email", false,
+                DorkBuilder::run));
+
+        return tools;
+    }
+
+    public static Tool byId(String id) {
+        for (Tool t : all()) {
+            if (t.id.equals(id)) {
+                return t;
+            }
+        }
+        return null;
+    }
+}
