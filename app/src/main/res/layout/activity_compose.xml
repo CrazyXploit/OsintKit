@@ -82,10 +82,20 @@
 
                 </LinearLayout>
 
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/pasteRaw"
+                    style="@style/Widget.Material3.Button.TextButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="start"
+                    android:text="Paste raw request"
+                    android:textAllCaps="false"
+                    android:textColor="@color/accent" />
+
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="16dp"
+                    android:layout_marginTop="12dp"
                     android:letterSpacing="0.08"
                     android:text="HEADERS"
                     android:textColor="@color/muted"

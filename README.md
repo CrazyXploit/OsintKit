@@ -22,6 +22,8 @@ download from the run's **Artifacts** section.
 | Hash & encode | MD5, SHA-1/256/512, Base64, hex, URL | on-device only |
 | Redirect trace | Follows short links hop by hop | the target host |
 | HTTP headers | Status, server, HSTS/CSP/XFO posture | the target host |
+| APK analyser | Signature, permissions, dex and native-lib headers, hashes | the file itself, on-device |
+| DEX disassembler | APK → classes*.dex → smali, with live progress | on-device only |
 | Dork builder | Ready-to-tap search queries | Google, Bing, GitHub, others |
 | IFSC lookup | Bank, branch, address, MICR, NEFT/UPI flags | ifsc.razorpay.com |
 | PIN code lookup | District, state, every post office under a PIN | api.postalpincode.in |
@@ -62,6 +64,32 @@ body, then Send. Three tabs follow — **Request**, **Parsed** (status, time,
 content type, and the JSON flattened into rows) and **Raw** (the exact bytes,
 filterable by host).
 
+### Pasting a captured request
+
+Copy the whole block out of Burp, Reqable, Via or Charles and drop it in: tap
+**Paste raw request**, or just paste it into the body box and hit Send — it is
+detected and split automatically.
+
+What it reads: the request line (method + path), every header, the blank line, the
+body. HTTP/2 pseudo-headers (`:authority`) and folded continuation lines are
+handled, and repeated headers such as two `cookie:` lines are joined.
+
+The URL is rebuilt as `https://<host header><path>`. Three headers are deliberately
+**dropped**: `host` (the URL carries it), `content-length` (recomputed for the body
+you actually send), and `accept-encoding` (the app decodes gzip itself, and it
+cannot decode brotli or zstd). Everything else — user-agent, cookies, referer,
+`sec-*`, origin — is sent as captured, because that is usually what makes a
+protected endpoint answer.
+
+### When there is no response
+
+The Parsed tab now says why instead of only printing an exception: error type and
+message, plus a plain-language cause — DNS failure, timeout, TLS rejection,
+connection refused, blocked verb, or cleartext blocked. For HTTP answers it adds
+the meaning of the code: a redirect it did not follow (with the `Location` as a
+tappable link), a 403 that is usually bot protection, a 429, a 5xx, or an empty
+body.
+
 Notes that matter on Android:
 
 - `PATCH` is not in `HttpURLConnection`'s allowed list. The app sets it directly
@@ -78,6 +106,49 @@ every save writes `osintkit-api-requests.json` there.
 
 After reinstalling: **⋮ → Backup folder…** again (pick the same folder), then
 **⋮ → Restore from backup**. Requests come back, newest copy winning on conflicts.
+
+## APK analyser
+
+Pick an `.apk`, `.apkm`, `.xapk` or `.apks` and the app opens it as a zip and reads
+what is inside:
+
+- SHA-256 / SHA-1 / MD5 of the file, and its container type — single APK, split
+  bundle, XAPK, APKM or APKS
+- package name, version, min/target SDK, and the flags that matter before you
+  install something: **debuggable**, **allowBackup**, test-only
+- requested permissions, with the sensitive ones (location, contacts, SMS, call
+  log, camera, microphone, storage, query-all-packages, overlay) marked
+- signer certificate: subject, issuer, validity, whether it is self-signed, and the
+  certificate's SHA-256 fingerprint — the fastest way to tell a repack from the
+  original. Falls back to detecting the v2/v3 signing block when there is no v1
+  certificate to read
+- every `classes*.dex` with its version and class / method / field / string counts,
+  read straight from the DEX header
+- every `lib/<abi>/*.so` with its ELF class and machine type
+- resource and asset totals, plus the full entry list in the Raw tab
+
+The file is copied to cache, read, and deleted. Nothing is modified, repacked,
+resigned or executed.
+
+## DEX disassembler
+
+Pick an APK and the app reads every `classes*.dex` with **dexlib2** and disassembles
+it to smali with **baksmali** — the same engine `apktool` uses, running on the phone.
+
+- Live progress while it works: which dex, which one of how many, class count, and a
+  running seconds counter
+- Every class listed by name, with a filter box, sorted
+- Tap a class to read its smali, selectable and copyable
+- **Save smali as zip** writes the whole tree to a file you pick
+
+It is read-only: smali text goes into the app cache and out to a zip. Nothing is
+reassembled, repacked or resigned. `apktool`'s own `b` (build) step is not here on
+purpose.
+
+Two costs worth knowing: the APK grows by roughly 5 MB (dexlib2, baksmali and
+Guava), and a big APK takes a while — a 20 MB app is tens of thousands of classes
+and will run for a minute or two on a phone. The work happens in the app cache and
+is deleted at the start of the next run.
 
 ## The start screen
 

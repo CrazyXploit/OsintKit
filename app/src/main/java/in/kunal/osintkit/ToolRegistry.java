@@ -3,6 +3,7 @@ package in.kunal.osintkit;
 import java.util.ArrayList;
 import java.util.List;
 
+import in.kunal.osintkit.modules.ApkAnalyser;
 import in.kunal.osintkit.modules.Decoder;
 import in.kunal.osintkit.modules.DomainRecon;
 import in.kunal.osintkit.modules.DorkBuilder;
@@ -93,6 +94,15 @@ public final class ToolRegistry {
                 "What kind of hash is this — offline", R.drawable.ic_tool_hashid,
                 "Paste a hash", false,
                 HashId::run));
+
+        tools.add(new Tool("dex", "DEX disassembler",
+                "APK → dex → smali, on the phone", R.drawable.ic_tool_dex,
+                "", false, null, DexActivity.class));
+
+        tools.add(new Tool("apk", "APK analyser",
+                "Signature, permissions, dex, native libs", R.drawable.ic_tool_apk,
+                "Pick an APK, APKM, XAPK or APKS", true,
+                ApkAnalyser::run));
 
         tools.add(new Tool("exif", "Photo metadata",
                 "EXIF, GPS, camera, hashes", R.drawable.ic_tool_exif,

@@ -1,14 +1,17 @@
 package in.kunal.osintkit;
 
 import android.content.Intent;
+import android.graphics.Typeface;
 import android.net.Uri;
 import android.os.Bundle;
+import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.MenuItem;
 import android.view.View;
 import android.widget.ArrayAdapter;
 import android.widget.EditText;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.Spinner;
 import android.widget.TextView;
 
@@ -136,6 +139,7 @@ public class ComposeActivity extends AppCompatActivity {
         addHeaderRow("", "");
         send.setOnClickListener(v -> send());
         findViewById(R.id.addHeader).setOnClickListener(v -> addHeaderRow("", ""));
+        findViewById(R.id.pasteRaw).setOnClickListener(v -> pasteRawDialog());
 
         note.setText("Saved requests stay after uninstall once you set a backup folder (⋮ menu).");
     }
@@ -244,6 +248,18 @@ public class ComposeActivity extends AppCompatActivity {
     // ------------------------------------------------------------------ send ---
 
     private void send() {
+        String bodyText = body.getText() == null ? "" : body.getText().toString();
+        if (RawRequestParser.looksRaw(bodyText)) {
+            RawRequestParser.Parsed split = RawRequestParser.parse(bodyText);
+            if (split.ok) {
+                applyParsed(split);
+                note.setText("Split the paste into " + split.method + " " + split.url
+                        + " · " + split.headers.size() + " headers");
+            } else {
+                note.setText("Could not read that as a request: " + split.message);
+            }
+        }
+
         String raw = textOf(url);
         if (raw.isEmpty()) {
             Ui.toast(this, "Enter a request URL");
@@ -280,12 +296,16 @@ public class ComposeActivity extends AppCompatActivity {
                     rows.add(new Result("Method override",
                             "PATCH was sent as POST with X-HTTP-Method-Override", Result.WARN));
                 }
-                rows.addAll(JsonFlat.rows(r.body));
+                rows.addAll(explain(r, finalUrl));
+                if (r.body.isEmpty()) {
+                    rows.add(new Result("Body", "empty — the server sent nothing back", Result.WARN));
+                } else {
+                    rows.addAll(JsonFlat.rows(r.body));
+                }
                 summary = verb + " " + r.code + " · " + ms + " ms";
             } catch (Exception e) {
-                String msg = e.getMessage() == null ? e.toString() : e.getMessage();
-                rows.add(new Result("Error", msg, Result.BAD));
-                summary = "Request failed";
+                rows.addAll(diagnose(e));
+                summary = "Failed: " + e.getClass().getSimpleName();
             } finally {
                 entries = RawLog.end();
             }
@@ -306,6 +326,126 @@ public class ComposeActivity extends AppCompatActivity {
                 tabs.selectTab(tabs.getTabAt(1));
             });
         });
+    }
+
+    /** Puts a parsed request into the form so you can see and edit what was read. */
+    private void applyParsed(RawRequestParser.Parsed p) {
+        for (int i = 0; i < METHODS.length; i++) {
+            if (METHODS[i].equals(p.method)) {
+                method.setSelection(i);
+                break;
+            }
+        }
+        url.setText(p.url);
+        body.setText(p.body);
+        headers.removeAllViews();
+        if (p.headers.isEmpty()) {
+            addHeaderRow("", "");
+        } else {
+            for (ApiRequest.Header h : p.headers) {
+                addHeaderRow(h.key, h.value);
+            }
+        }
+    }
+
+    private void pasteRawDialog() {
+        EditText input = new EditText(this);
+        input.setHint("POST /path HTTP/1.1\nhost: example.com\ncontent-type: application/json\n\n{\"key\":\"value\"}");
+        input.setGravity(Gravity.TOP | Gravity.START);
+        input.setTextSize(11f);
+        input.setTypeface(Typeface.MONOSPACE);
+        input.setMinLines(8);
+        input.setMaxLines(14);
+
+        ScrollView scroll = new ScrollView(this);
+        scroll.addView(input);
+        scroll.setPadding(dp(16), dp(8), dp(16), 0);
+
+        new MaterialAlertDialogBuilder(this)
+                .setTitle("Paste a raw request")
+                .setView(scroll)
+                .setPositiveButton("Split it", (d, w) -> {
+                    RawRequestParser.Parsed p = RawRequestParser.parse(
+                            input.getText() == null ? "" : input.getText().toString());
+                    if (!p.ok) {
+                        Ui.toast(this, p.message);
+                        return;
+                    }
+                    applyParsed(p);
+                    tabs.selectTab(tabs.getTabAt(0));
+                    note.setText("Read " + p.method + " " + p.url + " · "
+                            + p.headers.size() + " headers · " + p.body.length() + " body chars");
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    private int dp(int value) {
+        return (int) (value * getResources().getDisplayMetrics().density);
+    }
+
+    /** Extra rows that explain a response instead of only printing a number. */
+    private static List<Result> explain(Net.Res r, String baseUrl) {
+        List<Result> out = new ArrayList<>();
+        if (r.code >= 300 && r.code < 400) {
+            String loc = r.header("Location");
+            if (loc != null) {
+                out.add(new Result("Redirect — not followed", loc, Result.WARN,
+                        absolute(baseUrl, loc)));
+                out.add(new Result("Why the body is empty",
+                        "The composer does not follow redirects. Send that URL as the target instead.",
+                        Result.INFO));
+            }
+        }
+        if (r.code == 401 || r.code == 403) {
+            out.add(new Result("Blocked",
+                    "The server refused it. Usually bot protection — copy the user-agent, "
+                            + "cookie and referer from the original capture.", Result.WARN));
+        }
+        if (r.code == 429) {
+            out.add(new Result("Rate limited", "Too many requests — wait a minute.", Result.WARN));
+        }
+        if (r.code >= 500) {
+            out.add(new Result("Server error", "The problem is on their side, not yours.", Result.WARN));
+        }
+        return out;
+    }
+
+    private static String absolute(String base, String location) {
+        try {
+            return java.net.URI.create(base).resolve(location).toString();
+        } catch (Exception e) {
+            return location;
+        }
+    }
+
+    /** Turns a thrown exception into something you can act on. */
+    private static List<Result> diagnose(Exception e) {
+        List<Result> out = new ArrayList<>();
+        String type = e.getClass().getSimpleName();
+        String msg = e.getMessage() == null ? "(no message)" : e.getMessage();
+        out.add(new Result("Error type", type, Result.BAD));
+        out.add(new Result("Message", msg, Result.BAD));
+
+        String low = (type + " " + msg).toLowerCase(java.util.Locale.US);
+        String hint;
+        if (e instanceof java.net.UnknownHostException) {
+            hint = "That host did not resolve. Check the spelling, and that data or Wi-Fi is on.";
+        } else if (e instanceof java.net.SocketTimeoutException) {
+            hint = "The server did not answer in time. Retry, or try on Wi-Fi.";
+        } else if (low.contains("cleartext")) {
+            hint = "Android blocks plain http://. Use https:// — captured requests are upgraded for this reason.";
+        } else if (low.contains("ssl") || low.contains("certificate") || low.contains("cert")) {
+            hint = "TLS failed: the server rejected the handshake, or its certificate does not match the host.";
+        } else if (low.contains("refused")) {
+            hint = "Connection refused — wrong port, or the service is down.";
+        } else if (e instanceof java.net.ProtocolException) {
+            hint = "Android's HTTP stack rejected that verb.";
+        } else {
+            hint = "Open the Raw tab to see exactly what was sent.";
+        }
+        out.add(new Result("What to try", hint, Result.WARN));
+        return out;
     }
 
     private void buildChips(List<RawLog.Entry> entries) {

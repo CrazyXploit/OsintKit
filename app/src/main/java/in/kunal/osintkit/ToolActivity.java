@@ -140,8 +140,10 @@ public class ToolActivity extends AppCompatActivity {
             lp.width = LinearLayout.LayoutParams.MATCH_PARENT;
             lp.weight = 0f;
             runButton.setLayoutParams(lp);
-            runButton.setText("Pick a photo");
-            setNote("The file stays on your phone — only metadata is read.");
+            runButton.setText("apk".equals(tool.id) ? "Pick an archive" : "Pick a photo");
+            setNote("apk".equals(tool.id)
+                    ? "Read on your phone and deleted from cache afterwards — nothing is modified."
+                    : "The file stays on your phone — only metadata is read.");
         } else {
             inputWrap.setHint(tool.hint);
             input.setHint(tool.hint);
@@ -152,7 +154,7 @@ public class ToolActivity extends AppCompatActivity {
             if (tool.filePicker) {
                 Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
                 i.addCategory(Intent.CATEGORY_OPENABLE);
-                i.setType("image/*");
+                i.setType("apk".equals(tool.id) ? "*/*" : "image/*");
                 startActivityForResult(i, REQ_PICK);
             } else {
                 execute(input.getText() == null ? "" : input.getText().toString());
