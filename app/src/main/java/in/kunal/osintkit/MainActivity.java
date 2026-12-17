@@ -39,7 +39,14 @@ public class MainActivity extends AppCompatActivity {
                 .setText(tools.size() + " tools · nothing leaves your phone");
 
         grid = findViewById(R.id.tools);
-        grid.setLayoutManager(new GridLayoutManager(this, 2));
+        GridLayoutManager layout = new GridLayoutManager(this, 2);
+        layout.setSpanSizeLookup(new GridLayoutManager.SpanSizeLookup() {
+            @Override
+            public int getSpanSize(int position) {
+                return adapter != null && adapter.isHeader(position) ? 2 : 1;
+            }
+        });
+        grid.setLayoutManager(layout);
         grid.setHasFixedSize(true);
 
         backdrop = findViewById(R.id.backdrop);

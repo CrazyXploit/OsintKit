@@ -10,4 +10,12 @@
     <color name="warn">#FBBF24</color>
     <color name="bad">#F87171</color>
     <color name="info">#93A5BD</color>
+
+    <!-- Raw payload syntax colours, terminal style -->
+    <color name="hl_key">#7EE787</color>
+    <color name="hl_string">#FF7B9C</color>
+    <color name="hl_number">#79C0FF</color>
+    <color name="hl_bool">#D2A8FF</color>
+    <color name="hl_punct">#6E7B8B</color>
+    <color name="hl_http">#22D3EE</color>
 </resources>

@@ -5,7 +5,7 @@ import android.content.Context;
 
 import java.util.List;
 
-/** A single tool: metadata plus either a runner or its own screen. */
+/** A single tool: metadata, its group on the home screen, and how it runs. */
 public class Tool {
 
     public interface Runner {
@@ -13,6 +13,8 @@ public class Tool {
     }
 
     public final String id;
+    /** Section the tool appears under on the home screen. */
+    public final String category;
     public final String title;
     public final String subtitle;
     /** Line icon shown in the tool grid. */
@@ -24,14 +26,11 @@ public class Tool {
     /** When set, tapping the card opens this screen instead of the generic runner. */
     public final Class<? extends Activity> screen;
 
-    public Tool(String id, String title, String subtitle, int icon,
-                String hint, boolean filePicker, Runner runner) {
-        this(id, title, subtitle, icon, hint, filePicker, runner, null);
-    }
-
-    public Tool(String id, String title, String subtitle, int icon, String hint,
-                boolean filePicker, Runner runner, Class<? extends Activity> screen) {
+    public Tool(String id, String category, String title, String subtitle, int icon,
+                String hint, boolean filePicker, Runner runner,
+                Class<? extends Activity> screen) {
         this.id = id;
+        this.category = category;
         this.title = title;
         this.subtitle = subtitle;
         this.icon = icon;

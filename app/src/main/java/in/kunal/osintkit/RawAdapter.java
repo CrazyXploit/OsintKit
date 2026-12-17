@@ -75,7 +75,7 @@ public class RawAdapter extends RecyclerView.Adapter<RawAdapter.VH> {
         holder.chevron.setRotation(open ? 180f : 0f);
 
         if (open) {
-            holder.body.setText(e.body);
+            holder.body.setText(JsonHighlighter.format(holder.body.getContext(), e.body));
             holder.body.setVisibility(View.VISIBLE);
         } else {
             holder.body.setText(null);

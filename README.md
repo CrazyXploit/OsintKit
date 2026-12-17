@@ -9,28 +9,27 @@ download from the run's **Artifacts** section.
 
 ## What's in the app
 
-| Tool | What it does | Public source |
+| Group | Tool | What it does |
 |---|---|---|
-| API composer | Any method, headers, body — send, read, save, replay | whatever you point it at |
-| Username scan | One handle across 13 sites that answer 200/404 honestly | each site itself |
-| Instagram profile | Followers, bio, verified flag, avatar — public data only | ig-k1jod.vercel.app |
-| Domain recon | RDAP/WHOIS, A/AAAA/MX/NS/TXT/CAA, certificate hosts | rdap.org, dns.google, crt.sh |
-| IP & host intel | Owner, ASN, geo, reverse DNS (two providers) | ipwho.is → ipapi.co, dns.google |
-| Email recon | MX, SPF, DMARC, DKIM, breach exposure | dns.google, xposedornot.com |
-| Phone intel | Validation, formatting, carrier, area — fully offline | libphonenumber |
-| Photo metadata | EXIF, GPS, camera, SHA-256/MD5 | on-device only |
-| Hash & encode | MD5, SHA-1/256/512, Base64, hex, URL | on-device only |
-| Redirect trace | Follows short links hop by hop | the target host |
-| HTTP headers | Status, server, HSTS/CSP/XFO posture | the target host |
-| APK analyser | Signature, permissions, dex and native-lib headers, hashes | the file itself, on-device |
-| DEX disassembler | APK → classes*.dex → smali, with live progress | on-device only |
-| Dork builder | Ready-to-tap search queries | Google, Bing, GitHub, others |
-| IFSC lookup | Bank, branch, address, MICR, NEFT/UPI flags | ifsc.razorpay.com |
-| PIN code lookup | District, state, every post office under a PIN | api.postalpincode.in |
-| Vehicle plate / RTO | State, RTO office, series — fully offline | on-device only |
-| PAN · GSTIN · UPI | PAN structure, GSTIN checksum, UPI provider | on-device only |
-| Decoder | JWT, Base64, hex, URL, HTML entities, ROT13, binary | on-device only |
-| Hash identifier | What kind of hash a string is | on-device only |
+| **Request lab** | API composer | Any method, headers, body — send, read, save, replay, paste a captured request |
+| **People & identity** | Username scan | One handle across 13 sites that answer 200/404 honestly |
+| | Instagram profile | Followers, bio, verified flag, avatar — public data only |
+| | Email recon | MX, SPF, DMARC, DKIM, breach exposure |
+| | Phone intel | Validate, format, carrier, area — fully offline |
+| **Network & domains** | Domain recon | RDAP/WHOIS, A/AAAA/MX/NS/TXT/CAA, certificate hosts |
+| | IP & host intel | Owner, ASN, geo, reverse DNS (two providers) |
+| **India records** | IFSC lookup | Bank, branch, address, MICR, NEFT/UPI flags |
+| | PIN code lookup | District, state, every post office under a PIN |
+| | Vehicle plate / RTO | State, RTO office, series — offline |
+| | PAN · GSTIN · UPI | Structure, GSTIN checksum, UPI provider |
+| **Files & apps** | APK analyser | Signature, permissions, dex and native-lib headers, hashes |
+| | DEX disassembler | APK → dex → smali, disassembled on demand |
+| | Photo metadata | EXIF, GPS, camera, hashes |
+| **Encode & crypto** | Decoder | JWT, Base64, hex, URL, HTML entities, ROT13, binary |
+| | Hash identifier | What kind of hash a string is |
+| | Hash & encode | MD5, SHA-1/256/512, Base64, hex, URL |
+| **Research** | Dork builder | Ready-to-tap search queries |
+
 
 ## Two views on every result
 
@@ -39,7 +38,10 @@ download from the run's **Artifacts** section.
 - **Raw** — one collapsible card per HTTP request: the URL, status code, payload
   size and the body itself, pretty-printed. Chips along the top filter to a single
   site, so you can look at just `instagram.com` or just `dns.google` instead of
-  scrolling one giant blob. Offline tools list their parsed output as one card.
+  scrolling one giant blob. The body is coloured like a terminal — keys green,
+  strings pink, numbers blue, true/false purple, request and status lines in the
+  accent — and long lines wrap instead of running off the edge. Offline tools list
+  their parsed output as one card.
 
 Sort with the toolbar icon: **found first** (default) or **A–Z**. Copy the whole
 result set, or every raw card, with the copy icon.
@@ -132,23 +134,17 @@ resigned or executed.
 
 ## DEX disassembler
 
-Pick an APK and the app reads every `classes*.dex` with **dexlib2** and disassembles
-it to smali with **baksmali** — the same engine `apktool` uses, running on the phone.
+Pick an APK and it parses the dex headers and lists every class — that part takes a
+second, because no code is disassembled yet.
 
-- Live progress while it works: which dex, which one of how many, class count, and a
-  running seconds counter
-- Every class listed by name, with a filter box, sorted
-- Tap a class to read its smali, selectable and copyable
-- **Save smali as zip** writes the whole tree to a file you pick
+- **Tap a class** and just that class is disassembled, in memory, with
+  `ClassDefinition` + `BaksmaliWriter`. Milliseconds, not minutes.
+- **⋮ → Save smali as zip** is the only slow path, and it only runs when you ask:
+  every dex, on all CPU cores (`Baksmali.disassembleDexFile` with `jobs`), straight
+  into a zip you pick.
 
-It is read-only: smali text goes into the app cache and out to a zip. Nothing is
-reassembled, repacked or resigned. `apktool`'s own `b` (build) step is not here on
-purpose.
-
-Two costs worth knowing: the APK grows by roughly 5 MB (dexlib2, baksmali and
-Guava), and a big APK takes a while — a 20 MB app is tens of thousands of classes
-and will run for a minute or two on a phone. The work happens in the app cache and
-is deleted at the start of the next run.
+Read-only: smali goes to cache and out to a zip. Nothing is reassembled, repacked or
+resigned. The engine is dexlib2 + baksmali, so the APK carries about 5 MB more.
 
 ## The start screen
 
@@ -157,6 +153,12 @@ fade up, then the tool grid staggers in behind it. Behind everything sits a slow
 symmetric backdrop: concentric loops with ten spokes rotating at 25 fps, drawn
 inside its own view so nothing else repaints. Cards dip slightly when you press
 them. A filter box under the header narrows the grid as you type.
+
+## Removed in 2.0
+
+HTTP headers and Redirect trace are gone — the API composer does both, better, with
+the raw payload and an explanation of every status code. Duplicating them made the
+grid longer without adding an answer.
 
 ## What was removed, and why
 
