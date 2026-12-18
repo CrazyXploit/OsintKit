@@ -12,7 +12,6 @@ import in.kunal.osintkit.modules.ExifMeta;
 import in.kunal.osintkit.modules.HashId;
 import in.kunal.osintkit.modules.HashTool;
 import in.kunal.osintkit.modules.IfscLookup;
-import in.kunal.osintkit.modules.InstagramProfile;
 import in.kunal.osintkit.modules.IpIntel;
 import in.kunal.osintkit.modules.PhoneIntel;
 import in.kunal.osintkit.modules.PincodeLookup;
@@ -52,11 +51,8 @@ public final class ToolRegistry {
                 UsernameScan::run, null));
 
         t.add(new Tool("instagram", PEOPLE, "Instagram",
-                "Pick an operation — profile, posts, highlights, reposts",
-                R.drawable.ic_tool_instagram,
-                "Username, post link, or shortcode",
-                new String[]{"Profile", "Posts", "Highlights", "Reposts", "Single post"},
-                InstagramProfile::run));
+                "Avatar, posts, reels, highlights — in-app viewer",
+                R.drawable.ic_tool_instagram, "", false, null, InstagramActivity.class));
 
         t.add(new Tool("email", PEOPLE, "Email recon",
                 "MX, SPF, DMARC, DKIM, breach exposure",

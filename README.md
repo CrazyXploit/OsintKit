@@ -48,26 +48,26 @@ result set, or every raw card, with the copy icon.
 
 ## Instagram profile
 
-The **Instagram** tool has an operation spinner above the input:
+## Instagram
 
-| Operation | Input | Returns |
-|---|---|---|
-| Profile | `cristiano` | handle, name, followers, following, posts, verified, private, avatar URL |
-| Posts | `cristiano` | the account's posts — shortcode, kind, permalink for each |
-| Highlights | `cristiano` | highlight titles and ids, with cover URLs |
-| Reposts | `cristiano` | reposted items, with the original creator's handle |
-| Single post | a post link or shortcode | that post's author, caption and link |
+Type a username and get the public profile as a screen, not a wall of text:
 
-Profile, posts, highlights and reposts POST to a public JSON endpoint that needs no
-login and no token — the same one a logged-out browser calls, with `Origin` set to
-the site that hosts it. Single post resolves a shortcode through a second endpoint.
+- avatar, display name, handle, followers / following / posts, verified and private flags
+- a two-column grid of the account's posts and highlights, thumbnails loaded from
+  Instagram's CDN
+- **tap an image** to see it full screen; **tap a reel or video** and it plays in
+  place with a scrubber — `VideoView`, no extra player dependency
+- chips filter the grid: All / Posts / Highlights
+- **Details** tab for the same data as rows, **Raw** tab for every HTTP payload
 
-Not included, on purpose: follower/following lists, active stories, and anything
-that needs someone else's session. Those are the parts of a "viewer" site that
-turn it into a way to watch a person rather than read a public profile.
+Data comes from the public endpoint a logged-out browser uses — profile, posts and
+highlights in three requests. Media URLs are whatever that endpoint returns, and
+Instagram's CDN links expire after a while, so an old tile may refuse to load; the
+app says so rather than hanging.
 
-Recent posts often come back short — the logged-out page only carries so much — and
-the app says so rather than pretending it failed.
+Not included: follower and following lists. That is the one part of a "viewer" site
+that turns a profile reader into a way to map who a person knows, and it is the part
+I will not build.
 
 ## The start screen
 

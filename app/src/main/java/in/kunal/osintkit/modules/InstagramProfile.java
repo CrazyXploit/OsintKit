@@ -69,11 +69,37 @@ public final class InstagramProfile {
     // ------------------------------------------------------------- operations ---
 
     private static List<Result> profile(String username) throws Exception {
+        return profileRows(fetchProfile(username));
+    }
+
+    // --------------------------------------------------------- visual screen ---
+
+    /** Public fetchers used by the profile screen. Each one logs its own HTTP. */
+    public static JSONObject fetchProfile(String username) throws Exception {
         JSONObject body = new JSONObject();
         body.put("username", handle(username));
         body.put("allowPrivate", true);
+        return post("profile", body);
+    }
 
-        JSONObject d = post("profile", body);
+    public static JSONArray fetchPosts(String username) throws Exception {
+        JSONObject body = new JSONObject();
+        body.put("username", handle(username));
+        JSONObject d = post("posts", body);
+        JSONArray items = d.optJSONArray("items");
+        return items == null ? new JSONArray() : items;
+    }
+
+    public static JSONArray fetchHighlights(String username) throws Exception {
+        JSONObject body = new JSONObject();
+        body.put("username", handle(username));
+        JSONObject d = post("highlights", body);
+        JSONArray items = d.optJSONArray("highlights");
+        return items == null ? new JSONArray() : items;
+    }
+
+    /** Profile fields as result rows. */
+    public static List<Result> profileRows(JSONObject d) {
         List<Result> out = new ArrayList<>();
         out.add(new Result("Username", "@" + pick(d, "username"), Result.OK,
                 "https://www.instagram.com/" + pick(d, "username") + "/"));
