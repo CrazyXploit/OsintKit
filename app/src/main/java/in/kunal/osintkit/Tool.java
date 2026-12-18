@@ -12,6 +12,11 @@ public class Tool {
         List<Result> run(Context ctx, String input) throws Exception;
     }
 
+    /** For tools that offer a choice of operation above the input field. */
+    public interface ModeRunner {
+        List<Result> run(Context ctx, int operation, String input) throws Exception;
+    }
+
     public final String id;
     /** Section the tool appears under on the home screen. */
     public final String category;
@@ -26,6 +31,10 @@ public class Tool {
     /** When set, tapping the card opens this screen instead of the generic runner. */
     public final Class<? extends Activity> screen;
 
+    /** Operation labels shown in the spinner, or null for a single-purpose tool. */
+    public final String[] operations;
+    public final ModeRunner modeRunner;
+
     public Tool(String id, String category, String title, String subtitle, int icon,
                 String hint, boolean filePicker, Runner runner,
                 Class<? extends Activity> screen) {
@@ -38,5 +47,22 @@ public class Tool {
         this.filePicker = filePicker;
         this.runner = runner;
         this.screen = screen;
+        this.operations = null;
+        this.modeRunner = null;
+    }
+
+    public Tool(String id, String category, String title, String subtitle, int icon,
+                String hint, String[] operations, ModeRunner modeRunner) {
+        this.id = id;
+        this.category = category;
+        this.title = title;
+        this.subtitle = subtitle;
+        this.icon = icon;
+        this.hint = hint;
+        this.filePicker = false;
+        this.runner = null;
+        this.screen = null;
+        this.operations = operations;
+        this.modeRunner = modeRunner;
     }
 }

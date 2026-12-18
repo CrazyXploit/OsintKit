@@ -13,7 +13,7 @@ download from the run's **Artifacts** section.
 |---|---|---|
 | **Request lab** | API composer | Any method, headers, body — send, read, save, replay, paste a captured request |
 | **People & identity** | Username scan | One handle across 13 sites that answer 200/404 honestly |
-| | Instagram profile | Followers, bio, verified flag, avatar — public data only |
+| | Instagram | Pick an operation: profile, profile + recent posts, or one post |
 | | Email recon | MX, SPF, DMARC, DKIM, breach exposure |
 | | Phone intel | Validate, format, carrier, area — fully offline |
 | **Network & domains** | Domain recon | RDAP/WHOIS, A/AAAA/MX/NS/TXT/CAA, certificate hosts |
@@ -48,103 +48,26 @@ result set, or every raw card, with the copy icon.
 
 ## Instagram profile
 
-The **Instagram profile** tool calls an HTTPS endpoint and reads only what a
-logged-out visitor already sees: handle, display name, follower / following /
-post counts, verified flag, private flag, bio, page summary, external link and
-avatar URL. No login, no private accounts, no post scraping.
+The **Instagram** tool has an operation spinner above the input:
 
-Type `cristiano`, or `post:<shortcode>` for a single post, or paste any full
-`https://` URL to point it at a different endpoint. Recent posts usually come
-back empty — the logged-out page carries no shortcodes — and the app says so
-instead of pretending it failed.
+| Operation | Input | Returns |
+|---|---|---|
+| Profile | `cristiano` | handle, name, followers, following, posts, verified, private, avatar URL |
+| Posts | `cristiano` | the account's posts — shortcode, kind, permalink for each |
+| Highlights | `cristiano` | highlight titles and ids, with cover URLs |
+| Reposts | `cristiano` | reposted items, with the original creator's handle |
+| Single post | a post link or shortcode | that post's author, caption and link |
 
-## API composer
+Profile, posts, highlights and reposts POST to a public JSON endpoint that needs no
+login and no token — the same one a logged-out browser calls, with `Origin` set to
+the site that hosts it. Single post resolves a shortcode through a second endpoint.
 
-A Postman-style screen: pick a verb from GET / POST / PUT / PATCH / DELETE / HEAD /
-OPTIONS / CONNECT / TRACE, paste a URL, add any number of headers, write a JSON
-body, then Send. Three tabs follow — **Request**, **Parsed** (status, time,
-content type, and the JSON flattened into rows) and **Raw** (the exact bytes,
-filterable by host).
+Not included, on purpose: follower/following lists, active stories, and anything
+that needs someone else's session. Those are the parts of a "viewer" site that
+turn it into a way to watch a person rather than read a public profile.
 
-### Pasting a captured request
-
-Copy the whole block out of Burp, Reqable, Via or Charles and drop it in: tap
-**Paste raw request**, or just paste it into the body box and hit Send — it is
-detected and split automatically.
-
-What it reads: the request line (method + path), every header, the blank line, the
-body. HTTP/2 pseudo-headers (`:authority`) and folded continuation lines are
-handled, and repeated headers such as two `cookie:` lines are joined.
-
-The URL is rebuilt as `https://<host header><path>`. Three headers are deliberately
-**dropped**: `host` (the URL carries it), `content-length` (recomputed for the body
-you actually send), and `accept-encoding` (the app decodes gzip itself, and it
-cannot decode brotli or zstd). Everything else — user-agent, cookies, referer,
-`sec-*`, origin — is sent as captured, because that is usually what makes a
-protected endpoint answer.
-
-### When there is no response
-
-The Parsed tab now says why instead of only printing an exception: error type and
-message, plus a plain-language cause — DNS failure, timeout, TLS rejection,
-connection refused, blocked verb, or cleartext blocked. For HTTP answers it adds
-the meaning of the code: a redirect it did not follow (with the `Location` as a
-tappable link), a 403 that is usually bot protection, a 429, a 5xx, or an empty
-body.
-
-Notes that matter on Android:
-
-- `PATCH` is not in `HttpURLConnection`'s allowed list. The app sets it directly
-  first, and if the runtime refuses, sends `POST` with
-  `X-HTTP-Method-Override: PATCH` and tells you it did.
-- `CONNECT` is a proxy tunnel verb and is rejected with a clear message.
-- Gzip responses are decoded, so `Accept-Encoding: gzip` in your own headers is safe.
-
-### Saving, and surviving an uninstall
-
-Requests save into the app immediately. That storage dies with the app, so there is
-also a mirror: **⋮ → Backup folder…**, pick any folder with the system picker, and
-every save writes `osintkit-api-requests.json` there.
-
-After reinstalling: **⋮ → Backup folder…** again (pick the same folder), then
-**⋮ → Restore from backup**. Requests come back, newest copy winning on conflicts.
-
-## APK analyser
-
-Pick an `.apk`, `.apkm`, `.xapk` or `.apks` and the app opens it as a zip and reads
-what is inside:
-
-- SHA-256 / SHA-1 / MD5 of the file, and its container type — single APK, split
-  bundle, XAPK, APKM or APKS
-- package name, version, min/target SDK, and the flags that matter before you
-  install something: **debuggable**, **allowBackup**, test-only
-- requested permissions, with the sensitive ones (location, contacts, SMS, call
-  log, camera, microphone, storage, query-all-packages, overlay) marked
-- signer certificate: subject, issuer, validity, whether it is self-signed, and the
-  certificate's SHA-256 fingerprint — the fastest way to tell a repack from the
-  original. Falls back to detecting the v2/v3 signing block when there is no v1
-  certificate to read
-- every `classes*.dex` with its version and class / method / field / string counts,
-  read straight from the DEX header
-- every `lib/<abi>/*.so` with its ELF class and machine type
-- resource and asset totals, plus the full entry list in the Raw tab
-
-The file is copied to cache, read, and deleted. Nothing is modified, repacked,
-resigned or executed.
-
-## DEX disassembler
-
-Pick an APK and it parses the dex headers and lists every class — that part takes a
-second, because no code is disassembled yet.
-
-- **Tap a class** and just that class is disassembled, in memory, with
-  `ClassDefinition` + `BaksmaliWriter`. Milliseconds, not minutes.
-- **⋮ → Save smali as zip** is the only slow path, and it only runs when you ask:
-  every dex, on all CPU cores (`Baksmali.disassembleDexFile` with `jobs`), straight
-  into a zip you pick.
-
-Read-only: smali goes to cache and out to a zip. Nothing is reassembled, repacked or
-resigned. The engine is dexlib2 + baksmali, so the APK carries about 5 MB more.
+Recent posts often come back short — the logged-out page only carries so much — and
+the app says so rather than pretending it failed.
 
 ## The start screen
 

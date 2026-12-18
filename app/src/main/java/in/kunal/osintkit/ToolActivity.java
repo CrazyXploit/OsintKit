@@ -6,7 +6,9 @@ import android.os.Bundle;
 import android.view.MenuItem;
 import android.view.View;
 import android.view.inputmethod.EditorInfo;
+import android.widget.ArrayAdapter;
 import android.widget.LinearLayout;
+import android.widget.Spinner;
 import android.widget.TextView;
 
 import androidx.appcompat.app.AppCompatActivity;
@@ -48,6 +50,7 @@ public class ToolActivity extends AppCompatActivity {
     private TextInputEditText input;
     private MaterialButton runButton;
     private LinearProgressIndicator progress;
+    private Spinner mode;
     private TextView note;
     private View rawPane;
     private ChipGroup rawChips;
@@ -88,6 +91,7 @@ public class ToolActivity extends AppCompatActivity {
         input = findViewById(R.id.input);
         runButton = findViewById(R.id.run);
         progress = findViewById(R.id.progress);
+        mode = findViewById(R.id.mode);
         note = findViewById(R.id.note);
         rawPane = findViewById(R.id.rawPane);
         rawChips = findViewById(R.id.rawChips);
@@ -116,6 +120,13 @@ public class ToolActivity extends AppCompatActivity {
             rawAdapter.filter(chip == null || chip.getTag() == null
                     ? null : String.valueOf(chip.getTag()));
         });
+
+        if (tool.operations != null && tool.operations.length > 0) {
+            ArrayAdapter<String> modes = new ArrayAdapter<>(this, R.layout.item_spinner, tool.operations);
+            modes.setDropDownViewResource(R.layout.item_spinner);
+            mode.setAdapter(modes);
+            mode.setVisibility(View.VISIBLE);
+        }
 
         tabs.addTab(tabs.newTab().setText("Parsed"));
         tabs.addTab(tabs.newTab().setText("Raw"));
@@ -305,7 +316,10 @@ public class ToolActivity extends AppCompatActivity {
             List<RawLog.Entry> entries;
             try {
                 RawLog.begin();
-                results = tool.runner.run(ToolActivity.this, q);
+                results = tool.modeRunner != null
+                        ? tool.modeRunner.run(ToolActivity.this,
+                        mode.getSelectedItemPosition(), q)
+                        : tool.runner.run(ToolActivity.this, q);
             } catch (Exception e) {
                 String msg = e.getMessage() == null ? e.toString() : e.getMessage();
                 results = new ArrayList<>();

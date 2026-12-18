@@ -51,11 +51,12 @@ public final class ToolRegistry {
                 R.drawable.ic_tool_username, "e.g. torvalds", false,
                 UsernameScan::run, null));
 
-        t.add(new Tool("instagram", PEOPLE, "Instagram profile",
-                "Followers, bio, verified — public data only",
+        t.add(new Tool("instagram", PEOPLE, "Instagram",
+                "Pick an operation — profile, posts, highlights, reposts",
                 R.drawable.ic_tool_instagram,
-                "e.g. cristiano  ·  post:<code>  ·  or a URL", false,
-                InstagramProfile::run, null));
+                "Username, post link, or shortcode",
+                new String[]{"Profile", "Posts", "Highlights", "Reposts", "Single post"},
+                InstagramProfile::run));
 
         t.add(new Tool("email", PEOPLE, "Email recon",
                 "MX, SPF, DMARC, DKIM, breach exposure",

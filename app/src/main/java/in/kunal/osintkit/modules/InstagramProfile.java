@@ -6,43 +6,220 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
+import in.kunal.osintkit.JsonFlat;
 import in.kunal.osintkit.Net;
 import in.kunal.osintkit.Result;
 
 /**
- * Public Instagram profile data through an HTTPS lookup endpoint.
+ * Public Instagram data with a choice of operation.
  *
- * <p>Only what a logged-out visitor can already see: handle, display name,
- * follower and post counts, verified flag, bio and avatar URL. No login, no
- * private accounts, no post scraping. Type a full https:// URL to point it
- * somewhere else.
+ * <p>Profile, posts, highlights and reposts go to a public JSON endpoint that needs
+ * no login and no token — the same one a logged-out browser calls. Single post uses
+ * a second endpoint that resolves a shortcode.
+ *
+ * <p>Only what a visitor can already see: no follower graphs, no active stories, no
+ * private accounts.
  */
 public final class InstagramProfile {
 
-    private static final String BASE = "https://ig-k1jod.vercel.app";
+    private static final String LURKE =
+            "https://instagram-analytics-tjie.onrender.com/api/tools/instagram/";
+    private static final String IGJOD = "https://ig-k1jod.vercel.app";
+
+    /** Operation indexes, matching the labels in ToolRegistry. */
+    public static final int OP_PROFILE = 0;
+    public static final int OP_POSTS = 1;
+    public static final int OP_HIGHLIGHTS = 2;
+    public static final int OP_REPOSTS = 3;
+    public static final int OP_POST = 4;
+
+    private static final int MAX_ITEMS = 12;
 
     private InstagramProfile() {
     }
 
-    public static List<Result> run(Context ctx, String input) throws Exception {
+    public static List<Result> run(Context ctx, int operation, String input) throws Exception {
         String q = input == null ? "" : input.trim();
         if (q.isEmpty()) {
-            throw new IllegalArgumentException(
-                    "Enter a username, post:<shortcode>, or a full https:// URL.");
+            throw new IllegalArgumentException(operation == OP_POST
+                    ? "Enter a post link or shortcode."
+                    : "Enter an Instagram username.");
         }
 
-        String url;
-        if (q.startsWith("http://") || q.startsWith("https://")) {
-            url = q;
-        } else if (q.toLowerCase(Locale.US).startsWith("post:")) {
-            url = BASE + "/search?post=" + Net.enc(q.substring(5).trim());
-        } else {
-            url = BASE + "/search?ig=" + Net.enc(q.replace("@", "")) + "&n=0";
+        switch (operation) {
+            case OP_POSTS:
+                return posts(q);
+            case OP_HIGHLIGHTS:
+                return highlights(q);
+            case OP_REPOSTS:
+                return reposts(q);
+            case OP_POST:
+                return singlePost(q);
+            case OP_PROFILE:
+            default:
+                return profile(q);
+        }
+    }
+
+    // ------------------------------------------------------------- operations ---
+
+    private static List<Result> profile(String username) throws Exception {
+        JSONObject body = new JSONObject();
+        body.put("username", handle(username));
+        body.put("allowPrivate", true);
+
+        JSONObject d = post("profile", body);
+        List<Result> out = new ArrayList<>();
+        out.add(new Result("Username", "@" + pick(d, "username"), Result.OK,
+                "https://www.instagram.com/" + pick(d, "username") + "/"));
+        out.add(new Result("Name", dash(pick(d, "fullName")), Result.INFO));
+
+        long followers = num(d, "followers");
+        long following = num(d, "following");
+        long posts = num(d, "posts");
+        out.add(new Result("Followers", fmt(followers), followers > 0 ? Result.OK : Result.INFO));
+        out.add(new Result("Following", fmt(following), Result.INFO));
+        out.add(new Result("Posts", fmt(posts), Result.INFO));
+
+        String verified = flag(d, "verified");
+        if (!verified.isEmpty()) {
+            out.add(new Result("Verified", verified,
+                    "yes".equals(verified) ? Result.OK : Result.INFO));
+        }
+        String priv = flag(d, "private");
+        if (!priv.isEmpty()) {
+            out.add(new Result("Private account", priv,
+                    "yes".equals(priv) ? Result.WARN : Result.INFO));
         }
 
+        String pic = pick(d, "profilePicture");
+        if (!pic.isEmpty()) {
+            out.add(new Result("Profile picture URL", pic, Result.INFO, pic));
+        }
+        return out;
+    }
+
+    private static List<Result> posts(String username) throws Exception {
+        JSONObject body = new JSONObject();
+        body.put("username", handle(username));
+
+        JSONObject d = post("posts", body);
+        List<Result> out = new ArrayList<>();
+        out.add(new Result("Username", "@" + pick(d, "username"), Result.OK,
+                "https://www.instagram.com/" + pick(d, "username") + "/"));
+
+        JSONArray items = d.optJSONArray("items");
+        if (items == null || items.length() == 0) {
+            out.add(new Result("Posts", "none returned", Result.WARN));
+            return out;
+        }
+
+        out.add(new Result("Posts returned", items.length() + "", Result.OK));
+        int shown = 0;
+        for (int i = 0; i < items.length() && shown < MAX_ITEMS; i++) {
+            JSONObject p = items.optJSONObject(i);
+            if (p == null) {
+                continue;
+            }
+            String code = pick(p, "code");
+            String link = pick(p, "permalink");
+            String kind = pick(p, "kind");
+            String extra = p.optBoolean("isReel", false) ? "reel" : kind;
+            out.add(new Result("Post " + (i + 1),
+                    code + (extra.isEmpty() ? "" : "  ·  " + extra), Result.INFO,
+                    link.isEmpty() ? null : link));
+            shown++;
+        }
+        if (d.optBoolean("moreAvailable", false)) {
+            out.add(new Result("Note", "more posts exist than this endpoint returns at once",
+                    Result.INFO));
+        }
+        return out;
+    }
+
+    private static List<Result> highlights(String username) throws Exception {
+        JSONObject body = new JSONObject();
+        body.put("username", handle(username));
+
+        JSONObject d = post("highlights", body);
+        List<Result> out = new ArrayList<>();
+        out.add(new Result("Username", "@" + pick(d, "username"), Result.OK));
+
+        JSONArray list = d.optJSONArray("highlights");
+        if (list == null || list.length() == 0) {
+            out.add(new Result("Highlights", "none", Result.INFO));
+            return out;
+        }
+
+        out.add(new Result("Highlights", list.length() + "", Result.OK));
+        int shown = 0;
+        for (int i = 0; i < list.length() && shown < MAX_ITEMS; i++) {
+            JSONObject h = list.optJSONObject(i);
+            if (h == null) {
+                continue;
+            }
+            out.add(new Result("Highlight " + (i + 1),
+                    dash(pick(h, "title")) + "  ·  id " + pick(h, "id"), Result.INFO));
+            String cover = pick(h, "coverUrl");
+            if (!cover.isEmpty()) {
+                out.add(new Result("cover", cover, Result.INFO, cover));
+            }
+            shown++;
+        }
+        return out;
+    }
+
+    private static List<Result> reposts(String username) throws Exception {
+        JSONObject body = new JSONObject();
+        body.put("username", handle(username));
+
+        JSONObject d = post("reposts", body);
+        List<Result> out = new ArrayList<>();
+        out.add(new Result("Username", "@" + pick(d, "username"), Result.OK));
+
+        JSONArray items = d.optJSONArray("items");
+        if (items == null || items.length() == 0) {
+            out.add(new Result("Reposts", "none", Result.INFO));
+            return out;
+        }
+
+        out.add(new Result("Reposts returned", items.length() + "", Result.OK));
+        int shown = 0;
+        for (int i = 0; i < items.length() && shown < MAX_ITEMS; i++) {
+            JSONObject p = items.optJSONObject(i);
+            if (p == null) {
+                continue;
+            }
+            String code = pick(p, "code");
+            String link = pick(p, "permalink");
+            String kind = pick(p, "kind");
+            JSONObject creator = p.optJSONObject("creator");
+            String by = creator == null ? "" : pick(creator, "username");
+            out.add(new Result("Repost " + (i + 1),
+                    code + (kind.isEmpty() ? "" : "  ·  " + kind)
+                            + (by.isEmpty() ? "" : "  ·  by @" + by),
+                    Result.INFO, link.isEmpty() ? null : link));
+            shown++;
+        }
+        return out;
+    }
+
+    private static List<Result> singlePost(String input) throws Exception {
+        String code = input.trim();
+        if (code.contains("instagram.com/")) {
+            code = code.replaceFirst("^.*instagram\\.com/(p|reel|reels|tv)/", "");
+        }
+        code = code.replaceAll("[/?#].*$", "").trim();
+        if (code.isEmpty()) {
+            throw new IllegalArgumentException("That does not contain a post shortcode.");
+        }
+
+        String url = IGJOD + "/search?post=" + Net.enc(code);
         Net.Res r = Net.get(url, 30000);
 
         List<Result> out = new ArrayList<>();
@@ -61,148 +238,63 @@ public final class InstagramProfile {
         out.add(new Result("Lookup", success ? "successful" : "failed",
                 success ? Result.OK : Result.BAD));
 
-        String took = pick(root, "\u23F1\uFE0F time_taken", "time_taken");
-        if (!took.isEmpty()) {
-            out.add(new Result("Server time", took, Result.INFO));
+        JSONObject post = obj(root, "\uD83D\uDDBC\uFE0F post", "post");
+        if (post != null) {
+            String link = pick(post, "\uD83D\uDD17 link", "permalink");
+            out.add(new Result("Shortcode", dash(pick(post, "\uD83D\uDD16 code", "code")), Result.OK,
+                    link.isEmpty() ? null : link));
+            out.add(new Result("Author", dash(pick(post, "\uD83C\uDFF7\uFE0F author", "author")),
+                    Result.INFO));
+            out.add(new Result("Caption", dash(pick(post, "\uD83D\uDCAC caption", "caption")),
+                    Result.INFO));
         }
-
-        JSONObject profile = obj(root, "\uD83D\uDC64 profile", "profile");
-        if (profile != null) {
-            addProfile(profile, out);
-        }
-
-        JSONArray posts = arr(root, "\uD83D\uDDBC\uFE0F recent_posts", "recent_posts");
-        addPosts(posts, out);
 
         String error = pick(root, "\u274C error", "error");
         if (!error.isEmpty()) {
             out.add(new Result("Error", error, Result.BAD));
         }
-        String hint = pick(root, "\uD83D\uDCA1 hint", "hint");
-        if (!hint.isEmpty()) {
-            out.add(new Result("Hint", hint, Result.WARN));
-        }
-        String note = pick(root, "\u2139\uFE0F note", "note");
-        if (!note.isEmpty()) {
-            out.add(new Result("Note", note, Result.INFO));
-        }
-        String source = pick(root, "\uD83C\uDF10 source", "source");
-        if (!source.isEmpty()) {
-            out.add(new Result("Source", source, Result.INFO));
-        }
-
+        out.addAll(JsonFlat.rows(root.toString()));
         return out;
     }
 
-    private static void addProfile(JSONObject p, List<Result> out) {
-        String handle = pick(p, "\uD83C\uDFF7\uFE0F username", "username");
-        String link = pick(p, "\uD83C\uDF10 url", "url", "profile_url");
-        if (handle.isEmpty()) {
-            handle = link.replaceFirst("^https?://(www\\.)?instagram\\.com/", "");
-        }
-        if (!handle.isEmpty()) {
-            out.add(new Result("Username", handle, Result.OK,
-                    link.isEmpty() ? "https://www.instagram.com/" + handle.replace("@", "") : link));
+    // ------------------------------------------------------------------ http ---
+
+    /** POSTs to the public endpoint and returns its {@code data} object. */
+    private static JSONObject post(String operation, JSONObject body) throws Exception {
+        Map<String, String> headers = new LinkedHashMap<>();
+        headers.put("Content-Type", "application/json");
+        headers.put("Accept", "application/json");
+        headers.put("Origin", "https://lurke.app");
+        headers.put("Referer", "https://lurke.app/");
+
+        String url = LURKE + operation;
+        Net.Res r = Net.fetch(url, "POST", headers, body.toString(), 30000);
+
+        if (!r.ok()) {
+            throw new Exception(operation + " failed (HTTP " + r.code + "). "
+                    + "Open the Raw tab to see what came back.");
         }
 
-        String name = pick(p, "\uD83D\uDCDB name", "name", "full_name");
-        if (!name.isEmpty()) {
-            out.add(new Result("Name", name, Result.OK));
+        JSONObject root = r.json();
+        JSONObject data = root.optJSONObject("data");
+        if (data == null) {
+            String error = root.optString("error", "");
+            throw new Exception(error.isEmpty()
+                    ? "No data in the response — open the Raw tab."
+                    : error);
         }
-
-        long followers = num(p, "\uD83D\uDC65 followers_exact", "followers_exact");
-        String followersShort = pick(p, "\uD83D\uDC65 followers", "followers");
-        if (followers > 0 || !followersShort.isEmpty()) {
-            String value = followers > 0
-                    ? String.format(Locale.US, "%,d", followers)
-                    : followersShort;
-            if (followers > 0 && !followersShort.isEmpty()) {
-                value = followersShort + "   (" + String.format(Locale.US, "%,d", followers) + ")";
-            }
-            out.add(new Result("Followers", value, Result.OK));
-        }
-
-        long following = num(p, "\u27A1\uFE0F following", "following");
-        if (following > 0) {
-            out.add(new Result("Following", String.format(Locale.US, "%,d", following), Result.INFO));
-        }
-
-        long posts = num(p, "\uD83D\uDDBC\uFE0F posts_exact", "posts_exact");
-        String postsShort = pick(p, "\uD83D\uDDBC\uFE0F posts", "posts");
-        if (posts > 0 || !postsShort.isEmpty()) {
-            out.add(new Result("Posts",
-                    posts > 0 ? String.format(Locale.US, "%,d", posts) : postsShort, Result.INFO));
-        }
-
-        String verified = flag(p, "\u2611\uFE0F verified", "verified");
-        if (!verified.isEmpty()) {
-            out.add(new Result("Verified", verified,
-                    "yes".equals(verified) ? Result.OK : Result.INFO));
-        }
-
-        String priv = flag(p, "\uD83D\uDD12 private", "is_private", "private");
-        if (!priv.isEmpty()) {
-            out.add(new Result("Private account", priv,
-                    "yes".equals(priv) ? Result.WARN : Result.INFO));
-        }
-
-        String bio = pick(p, "\uD83D\uDCDD bio", "biography", "bio");
-        if (!bio.isEmpty()) {
-            out.add(new Result("Bio", bio, Result.INFO));
-        }
-
-        String summary = pick(p, "\uD83D\uDCCA summary", "summary", "og_description");
-        if (!summary.isEmpty() && !summary.equals(bio)) {
-            out.add(new Result("Page summary", summary, Result.INFO));
-        }
-
-        String category = pick(p, "\uD83D\uDCC2 category", "category_name");
-        if (!category.isEmpty()) {
-            out.add(new Result("Category", category, Result.INFO));
-        }
-
-        String city = pick(p, "\uD83D\uDCCD city", "city_name");
-        if (!city.isEmpty()) {
-            out.add(new Result("City", city, Result.INFO));
-        }
-
-        String ext = pick(p, "\uD83D\uDD17 link", "external_url");
-        if (!ext.isEmpty()) {
-            out.add(new Result("External link", ext, Result.INFO, ext));
-        }
-
-        String id = pick(p, "\uD83C\uDD94 id", "id", "pk");
-        if (!id.isEmpty()) {
-            out.add(new Result("Account id", id, Result.INFO));
-        }
-
-        String dp = pick(p, "\uD83D\uDCF8 dp", "profile_pic_url");
-        if (!dp.isEmpty()) {
-            out.add(new Result("Profile picture URL", dp, Result.INFO, dp));
-        }
+        return data;
     }
 
-    private static void addPosts(JSONArray posts, List<Result> out) {
-        if (posts == null || posts.length() == 0) {
-            out.add(new Result("Recent posts",
-                    "none returned — the logged-out page carries no shortcodes. "
-                            + "Use post:<code> for a single post.", Result.WARN));
-            return;
+    // ---------------------------------------------------------------- helpers ---
+
+    private static String handle(String input) {
+        String h = input.replace("@", "").trim();
+        if (h.contains("instagram.com/")) {
+            h = h.replaceFirst("^.*instagram\\.com/", "");
+            h = h.replaceAll("[/?#].*$", "");
         }
-        out.add(new Result("Recent posts", posts.length() + " returned", Result.OK));
-        for (int i = 0; i < Math.min(posts.length(), 6); i++) {
-            JSONObject po = posts.optJSONObject(i);
-            if (po == null) {
-                continue;
-            }
-            String code = pick(po, "\uD83D\uDD16 code", "code", "shortcode");
-            String permalink = pick(po, "\uD83D\uDD17 link", "permalink");
-            String caption = pick(po, "\uD83D\uDCAC caption", "caption");
-            String label = "Post " + (i + 1) + (code.isEmpty() ? "" : " · " + code);
-            out.add(new Result(label,
-                    caption.isEmpty() ? (permalink.isEmpty() ? "(no caption)" : permalink) : caption,
-                    Result.INFO, permalink.isEmpty() ? null : permalink));
-        }
+        return h;
     }
 
     private static String pick(JSONObject o, String... keys) {
@@ -213,6 +305,14 @@ public final class InstagramProfile {
             }
         }
         return "";
+    }
+
+    private static String dash(String s) {
+        return s == null || s.trim().isEmpty() || "null".equals(s) ? "-" : s.trim();
+    }
+
+    private static String fmt(long v) {
+        return String.format(Locale.US, "%,d", v);
     }
 
     private static boolean bool(JSONObject o, String... keys) {
@@ -227,10 +327,7 @@ public final class InstagramProfile {
     private static long num(JSONObject o, String... keys) {
         for (String k : keys) {
             if (o.has(k)) {
-                long v = o.optLong(k, 0L);
-                if (v != 0L) {
-                    return v;
-                }
+                return o.optLong(k, 0L);
             }
         }
         return 0L;
@@ -248,16 +345,6 @@ public final class InstagramProfile {
     private static JSONObject obj(JSONObject o, String... keys) {
         for (String k : keys) {
             JSONObject v = o.optJSONObject(k);
-            if (v != null) {
-                return v;
-            }
-        }
-        return null;
-    }
-
-    private static JSONArray arr(JSONObject o, String... keys) {
-        for (String k : keys) {
-            JSONArray v = o.optJSONArray(k);
             if (v != null) {
                 return v;
             }
