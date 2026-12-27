@@ -18,17 +18,19 @@ download from the run's **Artifacts** section.
 | | Phone intel | Validate, format, carrier, area — fully offline |
 | **Network & domains** | Domain recon | RDAP/WHOIS, A/AAAA/MX/NS/TXT/CAA, certificate hosts |
 | | IP & host intel | Owner, ASN, geo, reverse DNS (two providers) |
+| | Proxy checker | Check one or a .txt list, latency + exit IP, save the working ones |
 | **India records** | IFSC lookup | Bank, branch, address, MICR, NEFT/UPI flags |
 | | PIN code lookup | District, state, every post office under a PIN |
 | | Vehicle plate / RTO | State, RTO office, series — offline |
 | | PAN · GSTIN · UPI | Structure, GSTIN checksum, UPI provider |
 | **Files & apps** | APK analyser | Signature, permissions, dex and native-lib headers, hashes |
-| | DEX disassembler | APK → dex → smali, disassembled on demand |
+| | APK secret scanner | 27 rules for API keys, tokens, private keys and endpoints (APKLeaks rule set) |
 | | Photo metadata | EXIF, GPS, camera, hashes |
 | **Encode & crypto** | Decoder | JWT, Base64, hex, URL, HTML entities, ROT13, binary |
 | | Hash identifier | What kind of hash a string is |
 | | Hash & encode | MD5, SHA-1/256/512, Base64, hex, URL |
-| **Research** | Dork builder | Ready-to-tap search queries |
+| **Research** | Telegram channel | Recent posts of a public channel from t.me/s |
+| | Dork builder | Ready-to-tap search queries |
 
 
 ## Two views on every result

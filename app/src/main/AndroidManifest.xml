@@ -38,10 +38,11 @@
             android:windowSoftInputMode="adjustResize" />
 
         <activity
-            android:name=".DexActivity"
+            android:name=".ProxyActivity"
             android:exported="false"
             android:parentActivityName=".MainActivity"
-            android:theme="@style/Theme.OsintKit" />
+            android:theme="@style/Theme.OsintKit"
+            android:windowSoftInputMode="adjustResize" />
 
         <activity
             android:name=".InstagramActivity"

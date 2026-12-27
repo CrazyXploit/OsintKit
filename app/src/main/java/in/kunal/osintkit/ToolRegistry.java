@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import in.kunal.osintkit.modules.ApkAnalyser;
+import in.kunal.osintkit.modules.ApkSecrets;
 import in.kunal.osintkit.modules.Decoder;
 import in.kunal.osintkit.modules.DomainRecon;
 import in.kunal.osintkit.modules.DorkBuilder;
@@ -15,7 +16,9 @@ import in.kunal.osintkit.modules.IfscLookup;
 import in.kunal.osintkit.modules.IpIntel;
 import in.kunal.osintkit.modules.PhoneIntel;
 import in.kunal.osintkit.modules.PincodeLookup;
+import in.kunal.osintkit.modules.ProxyChecker;
 import in.kunal.osintkit.modules.TaxIdCheck;
+import in.kunal.osintkit.modules.TelegramChannel;
 import in.kunal.osintkit.modules.UsernameScan;
 import in.kunal.osintkit.modules.VehicleRto;
 
@@ -82,6 +85,12 @@ public final class ToolRegistry {
                 R.drawable.ic_tool_domain, "e.g. example.com", false,
                 DomainRecon::run, null));
 
+        t.add(new Tool("proxy", NETWORK, "Proxy checker",
+                "Check one or a whole list",
+                "Tests each proxy for HTTP or SOCKS, reports latency and the exit IP, and saves the working ones to a file.",
+                "ACTIVE", new String[]{"proxy", "list", "check"},
+                R.drawable.ic_tool_proxy, "", false, null, ProxyActivity.class));
+
         t.add(new Tool("ip", NETWORK, "IP & host intel",
                 "Owner, ASN, geo, reverse DNS",
                 "Who owns an address, where it sits, its ASN and its reverse DNS name.",
@@ -126,11 +135,12 @@ public final class ToolRegistry {
                 R.drawable.ic_tool_apk, "Pick an APK, APKM, XAPK or APKS", true,
                 ApkAnalyser::run, null));
 
-        t.add(new Tool("dex", FILES, "DEX disassembler",
-                "APK → dex → smali",
-                "Lists every class in the dex files and disassembles the one you tap, on the phone.",
-                "CORE", new String[]{"dex", "smali"},
-                R.drawable.ic_tool_dex, "", false, null, DexActivity.class));
+        t.add(new Tool("secrets", FILES, "APK secret scanner",
+                "API keys, tokens, endpoints",
+                "Pulls every string out of an APK and matches it against a set of secret and URL rules.",
+                "CORE", new String[]{"apk", "secrets", "leaks"},
+                R.drawable.ic_tool_secrets, "Pick an APK", true,
+                ApkSecrets::run, null));
 
         t.add(new Tool("exif", FILES, "Photo metadata",
                 "EXIF, GPS, camera, hashes",
@@ -162,6 +172,13 @@ public final class ToolRegistry {
                 HashTool::run, null));
 
         // ------------------------------------------------------------- research
+        t.add(new Tool("telegram", RESEARCH, "Telegram channel",
+                "Public channel posts",
+                "Reads the public web preview of a Telegram channel and lists its recent posts.",
+                "API", new String[]{"telegram", "channel"},
+                R.drawable.ic_tool_telegram, "e.g. durov or t.me/durov", false,
+                TelegramChannel::run, null));
+
         t.add(new Tool("dork", RESEARCH, "Dork builder",
                 "Ready-made search queries",
                 "Search queries for a name, handle, domain or email — tap one to run it in the browser.",
