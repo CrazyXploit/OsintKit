@@ -41,95 +41,131 @@ public final class ToolRegistry {
 
         // ---------------------------------------------------------- request lab
         t.add(new Tool("compose", LAB, "API composer",
-                "Any method, headers, body — save and replay",
+                "Any method, headers, body",
+                "Send a request, read the parsed answer or the raw payload, save it and replay it later.",
+                "CORE", new String[]{"http", "api", "replay"},
                 R.drawable.ic_tool_compose, "", false, null, ComposeActivity.class));
 
         // ---------------------------------------------------- people & identity
         t.add(new Tool("username", PEOPLE, "Username scan",
-                "One handle across 13 status-verified sites",
+                "13 status-verified sites",
+                "One handle checked across sites that answer 200 for a real profile and 404 for a missing one.",
+                "ACTIVE", new String[]{"handle", "sites"},
                 R.drawable.ic_tool_username, "e.g. torvalds", false,
                 UsernameScan::run, null));
 
         t.add(new Tool("instagram", PEOPLE, "Instagram",
-                "Avatar, posts, reels, highlights — in-app viewer",
+                "Profile, posts, reels",
+                "Public profile with avatar, counts and a grid of posts and highlights you can open and play in the app.",
+                "API", new String[]{"profile", "reels", "media"},
                 R.drawable.ic_tool_instagram, "", false, null, InstagramActivity.class));
 
         t.add(new Tool("email", PEOPLE, "Email recon",
-                "MX, SPF, DMARC, DKIM, breach exposure",
+                "MX, SPF, DMARC, DKIM",
+                "Mail records, domain posture and known breach exposure for an address.",
+                "API", new String[]{"dns", "breach"},
                 R.drawable.ic_tool_email, "e.g. you@example.com", false,
                 EmailRecon::run, null));
 
         t.add(new Tool("phone", PEOPLE, "Phone intel",
-                "Validate, format, carrier, area — offline",
+                "Validate, carrier, area",
+                "Offline check of a number: validity, formatting, original carrier and area.",
+                "OFFLINE", new String[]{"validate", "carrier"},
                 R.drawable.ic_tool_phone, "e.g. +91 98765 43210", false,
                 PhoneIntel::run, null));
 
         // ---------------------------------------------------- network & domains
         t.add(new Tool("domain", NETWORK, "Domain recon",
-                "RDAP/WHOIS, DNS records, certificate hosts",
+                "RDAP, DNS, certificate hosts",
+                "Registration, every DNS record and the hosts that appear in certificate transparency.",
+                "API", new String[]{"rdap", "dns", "certs"},
                 R.drawable.ic_tool_domain, "e.g. example.com", false,
                 DomainRecon::run, null));
 
         t.add(new Tool("ip", NETWORK, "IP & host intel",
                 "Owner, ASN, geo, reverse DNS",
+                "Who owns an address, where it sits, its ASN and its reverse DNS name.",
+                "API", new String[]{"geo", "asn", "rdns"},
                 R.drawable.ic_tool_ip, "e.g. 8.8.8.8 or github.com", false,
                 IpIntel::run, null));
 
         // ------------------------------------------------------- india records
         t.add(new Tool("ifsc", INDIA, "IFSC lookup",
-                "Bank, branch, address, MICR, NEFT/UPI",
+                "Bank branch details",
+                "Bank, branch, address, MICR and the NEFT / RTGS / IMPS / UPI flags.",
+                "API", new String[]{"bank", "branch"},
                 R.drawable.ic_tool_ifsc, "e.g. HDFC0001234", false,
                 IfscLookup::run, null));
 
         t.add(new Tool("pincode", INDIA, "PIN code lookup",
-                "District, state and post offices under a PIN",
+                "District, state, post offices",
+                "Every post office under a PIN, with district, state and postal circle.",
+                "API", new String[]{"postal", "india"},
                 R.drawable.ic_tool_pincode, "e.g. 110001", false,
                 PincodeLookup::run, null));
 
         t.add(new Tool("vehicle", INDIA, "Vehicle plate / RTO",
-                "State, RTO office, series — offline",
+                "State, RTO office, series",
+                "Decodes a registration number offline. Owner details are not public and the tool says so.",
+                "OFFLINE", new String[]{"rto", "plate"},
                 R.drawable.ic_tool_vehicle, "e.g. KA01AB1234", false,
                 VehicleRto::run, null));
 
         t.add(new Tool("taxid", INDIA, "PAN · GSTIN · UPI",
-                "Structure, GSTIN checksum, UPI provider",
+                "Structure and checksum",
+                "PAN holder type, the GSTIN mod-36 checksum and the bank behind a UPI handle.",
+                "OFFLINE", new String[]{"pan", "gstin", "upi"},
                 R.drawable.ic_tool_taxid, "PAN, GSTIN or name@bank", false,
                 TaxIdCheck::run, null));
 
         // --------------------------------------------------------- files & apps
         t.add(new Tool("apk", FILES, "APK analyser",
-                "Signature, permissions, dex, native libs",
+                "Signature, permissions, dex",
+                "Who signed it, what it asks for and what is inside — before you install it.",
+                "CORE", new String[]{"apk", "signature"},
                 R.drawable.ic_tool_apk, "Pick an APK, APKM, XAPK or APKS", true,
                 ApkAnalyser::run, null));
 
         t.add(new Tool("dex", FILES, "DEX disassembler",
-                "APK → dex → smali, on demand",
+                "APK → dex → smali",
+                "Lists every class in the dex files and disassembles the one you tap, on the phone.",
+                "CORE", new String[]{"dex", "smali"},
                 R.drawable.ic_tool_dex, "", false, null, DexActivity.class));
 
         t.add(new Tool("exif", FILES, "Photo metadata",
                 "EXIF, GPS, camera, hashes",
+                "Camera, timestamps, embedded GPS coordinates and the file's hashes.",
+                "OFFLINE", new String[]{"exif", "gps"},
                 R.drawable.ic_tool_exif, "Pick a photo", true,
                 ExifMeta::run, null));
 
         // ----------------------------------------------------- encode & crypto
         t.add(new Tool("decoder", ENCODE, "Decoder",
-                "JWT, Base64, hex, URL, HTML, ROT13, binary",
+                "JWT, Base64, hex, URL",
+                "Tries every common encoding at once and shows whatever decodes cleanly.",
+                "OFFLINE", new String[]{"jwt", "base64", "rot13"},
                 R.drawable.ic_tool_decode, "Paste anything encoded", false,
                 Decoder::run, null));
 
         t.add(new Tool("hashid", ENCODE, "Hash identifier",
-                "What kind of hash is this — offline",
+                "What kind of hash is this",
+                "Length and alphabet narrow a string down to its likely hash type.",
+                "OFFLINE", new String[]{"hash", "id"},
                 R.drawable.ic_tool_hashid, "Paste a hash", false,
                 HashId::run, null));
 
         t.add(new Tool("hash", ENCODE, "Hash & encode",
-                "MD5, SHA-1/256/512, Base64, hex, URL",
+                "MD5, SHA-1/256/512, Base64",
+                "Hashes and encodings for any text, computed on the phone.",
+                "OFFLINE", new String[]{"sha", "md5", "hex"},
                 R.drawable.ic_tool_hash, "Any text", false,
                 HashTool::run, null));
 
         // ------------------------------------------------------------- research
         t.add(new Tool("dork", RESEARCH, "Dork builder",
-                "Ready-made search queries you can tap",
+                "Ready-made search queries",
+                "Search queries for a name, handle, domain or email — tap one to run it in the browser.",
+                "CORE", new String[]{"search", "queries"},
                 R.drawable.ic_tool_dork, "A name, handle, domain or email", false,
                 DorkBuilder::run, null));
 

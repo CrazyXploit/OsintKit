@@ -71,6 +71,7 @@ public class ToolAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
             boolean match = query.isEmpty()
                     || t.title.toLowerCase(Locale.US).contains(query)
                     || t.subtitle.toLowerCase(Locale.US).contains(query)
+                    || t.desc.toLowerCase(Locale.US).contains(query)
                     || t.category.toLowerCase(Locale.US).contains(query);
             if (!match) {
                 continue;
@@ -118,12 +119,16 @@ public class ToolAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         Tool t = row.tool;
         vh.icon.setImageResource(t.icon);
         vh.title.setText(t.title);
+        vh.badge.setText(t.badge);
         vh.subtitle.setText(t.subtitle);
+        vh.desc.setText(t.desc);
+        vh.tags.setText(tagsOf(t.tags));
+
         vh.itemView.setOnClickListener(v -> listener.onToolClick(t));
         vh.itemView.setOnTouchListener((v, event) -> {
             switch (event.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:
-                    v.animate().scaleX(0.955f).scaleY(0.955f).setDuration(90).start();
+                    v.animate().scaleX(0.97f).scaleY(0.97f).setDuration(90).start();
                     break;
                 case MotionEvent.ACTION_UP:
                 case MotionEvent.ACTION_CANCEL:
@@ -137,11 +142,11 @@ public class ToolAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
 
         if (animated.add(position)) {
             vh.itemView.setAlpha(0f);
-            vh.itemView.setTranslationY(26f);
+            vh.itemView.setTranslationY(22f);
             vh.itemView.animate()
                     .alpha(1f)
                     .translationY(0f)
-                    .setStartDelay(Math.min(position, 12) * 35L)
+                    .setStartDelay(Math.min(position, 12) * 30L)
                     .setDuration(260)
                     .setInterpolator(new DecelerateInterpolator())
                     .start();
@@ -149,6 +154,20 @@ public class ToolAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
             vh.itemView.setAlpha(1f);
             vh.itemView.setTranslationY(0f);
         }
+    }
+
+    private static String tagsOf(String[] tags) {
+        if (tags == null || tags.length == 0) {
+            return "";
+        }
+        StringBuilder sb = new StringBuilder();
+        for (String tag : tags) {
+            if (sb.length() > 0) {
+                sb.append("   ");
+            }
+            sb.append('#').append(tag);
+        }
+        return sb.toString();
     }
 
     @Override
@@ -159,13 +178,19 @@ public class ToolAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
     static class VH extends RecyclerView.ViewHolder {
         final ImageView icon;
         final TextView title;
+        final TextView badge;
         final TextView subtitle;
+        final TextView desc;
+        final TextView tags;
 
         VH(View v) {
             super(v);
             icon = v.findViewById(R.id.icon);
             title = v.findViewById(R.id.title);
+            badge = v.findViewById(R.id.badge);
             subtitle = v.findViewById(R.id.subtitle);
+            desc = v.findViewById(R.id.desc);
+            tags = v.findViewById(R.id.tags);
         }
     }
 

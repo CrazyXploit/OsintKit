@@ -12,7 +12,7 @@ import android.widget.ImageView;
 import android.widget.TextView;
 
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.recyclerview.widget.GridLayoutManager;
+import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
@@ -36,18 +36,13 @@ public class MainActivity extends AppCompatActivity {
 
         tools = ToolRegistry.all();
         ((TextView) findViewById(R.id.count))
-                .setText(tools.size() + " tools · nothing leaves your phone");
+                .setText(tools.size() + " tools · on-device");
 
         grid = findViewById(R.id.tools);
-        GridLayoutManager layout = new GridLayoutManager(this, 2);
-        layout.setSpanSizeLookup(new GridLayoutManager.SpanSizeLookup() {
-            @Override
-            public int getSpanSize(int position) {
-                return adapter != null && adapter.isHeader(position) ? 2 : 1;
-            }
-        });
-        grid.setLayoutManager(layout);
+        grid.setLayoutManager(new LinearLayoutManager(this));
         grid.setHasFixedSize(true);
+
+        ((TextView) findViewById(R.id.toolCount)).setText(String.valueOf(tools.size()));
 
         backdrop = findViewById(R.id.backdrop);
 

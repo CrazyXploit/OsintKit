@@ -4,6 +4,7 @@ import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
 import android.view.MenuItem;
+import android.widget.PopupMenu;
 import android.view.View;
 import android.view.inputmethod.EditorInfo;
 import android.widget.ArrayAdapter;
@@ -15,7 +16,6 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.chip.Chip;
 import com.google.android.material.chip.ChipGroup;
@@ -45,7 +45,7 @@ public class ToolActivity extends AppCompatActivity {
     private final ExecutorService pool = Executors.newSingleThreadExecutor();
 
     private Tool tool;
-    private MaterialToolbar bar;
+    private TextView bar;
     private TextInputLayout inputWrap;
     private TextInputEditText input;
     private MaterialButton runButton;
@@ -79,13 +79,14 @@ public class ToolActivity extends AppCompatActivity {
         }
 
         bar = findViewById(R.id.bar);
-        bar.setTitle(tool.title);
-        bar.setNavigationIcon(R.drawable.ic_back);
-        bar.setNavigationOnClickListener(v -> finish());
-        bar.inflateMenu(R.menu.tool_menu);
-        bar.setOnMenuItemClickListener(this::onMenu);
+        bar.setText(tool.title);
+        findViewById(R.id.back).setOnClickListener(v -> finish());
+        findViewById(R.id.menuBtn).setOnClickListener(this::showMenu);
 
         ((TextView) findViewById(R.id.subtitle)).setText(tool.subtitle);
+        ((TextView) findViewById(R.id.heroTitle)).setText(tool.title);
+        ((TextView) findViewById(R.id.badge)).setText(tool.badge);
+        ((android.widget.ImageView) findViewById(R.id.heroIcon)).setImageResource(tool.icon);
 
         inputWrap = findViewById(R.id.inputWrap);
         input = findViewById(R.id.input);
@@ -188,6 +189,17 @@ public class ToolActivity extends AppCompatActivity {
         note.setText(base);
     }
 
+    private void showMenu(View anchor) {
+        PopupMenu popup = new PopupMenu(this, anchor);
+        popup.getMenuInflater().inflate(R.menu.tool_menu, popup.getMenu());
+        MenuItem sortItem = popup.getMenu().findItem(R.id.action_sort);
+        if (sortItem != null) {
+            sortItem.setVisible(!showingRaw);
+        }
+        popup.setOnMenuItemClickListener(this::onMenu);
+        popup.show();
+    }
+
     private boolean onMenu(MenuItem item) {
         if (item.getItemId() == R.id.action_sort) {
             sortMode = sortMode == SortMode.STATUS ? SortMode.AZ : SortMode.STATUS;
@@ -224,10 +236,7 @@ public class ToolActivity extends AppCompatActivity {
 
     private void showRaw(boolean raw) {
         showingRaw = raw;
-        MenuItem sortItem = bar.getMenu().findItem(R.id.action_sort);
-        if (sortItem != null) {
-            sortItem.setVisible(!raw);
-        }
+
 
         View in = raw ? rawPane : list;
         View out = raw ? list : rawPane;

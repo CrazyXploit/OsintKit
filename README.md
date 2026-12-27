@@ -69,13 +69,19 @@ Not included: follower and following lists. That is the one part of a "viewer" s
 that turns a profile reader into a way to map who a person knows, and it is the part
 I will not build.
 
-## The start screen
+## Look
 
-The app opens with a short intro — the radar mark pops in, the name and tagline
-fade up, then the tool grid staggers in behind it. Behind everything sits a slow
-symmetric backdrop: concentric loops with ten spokes rotating at 25 fps, drawn
-inside its own view so nothing else repaints. Cards dip slightly when you press
-them. A filter box under the header narrows the grid as you type.
+One skin everywhere: near-black background, crimson accent, hero cards, section
+headers. The home screen has a shield header, a **Select a Tool** card with the
+count, a search field, then the tools as full-width cards — icon in a tinted box,
+title, a badge (CORE / API / OFFLINE / ACTIVE), an accent subtitle, a muted
+description and tag words.
+
+Each tool opens with its own hero card and a **terminal panel** for the raw
+payload: monospace, colour-coded JSON, one collapsible card per request.
+
+Motion: the intro animation on launch, a slow symmetric loop backdrop behind the
+home screen, cards that dip slightly on touch, staggered entrance on first bind.
 
 ## Removed in 2.0
 

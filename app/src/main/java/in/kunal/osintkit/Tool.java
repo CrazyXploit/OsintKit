@@ -5,7 +5,7 @@ import android.content.Context;
 
 import java.util.List;
 
-/** A single tool: metadata, its group on the home screen, and how it runs. */
+/** A single tool: what it is, how it is shown, and how it runs. */
 public class Tool {
 
     public interface Runner {
@@ -21,8 +21,15 @@ public class Tool {
     /** Section the tool appears under on the home screen. */
     public final String category;
     public final String title;
+    /** Short accent line under the title. */
     public final String subtitle;
-    /** Line icon shown in the tool grid. */
+    /** Longer muted line describing what the tool does. */
+    public final String desc;
+    /** Small uppercase badge: CORE, API, OFFLINE, ACTIVE. */
+    public final String badge;
+    /** Tiny tag words shown under the description. */
+    public final String[] tags;
+    /** Line icon shown in the tool card. */
     public final int icon;
     public final String hint;
     /** True when the tool takes a picked file instead of typed text. */
@@ -35,13 +42,16 @@ public class Tool {
     public final String[] operations;
     public final ModeRunner modeRunner;
 
-    public Tool(String id, String category, String title, String subtitle, int icon,
-                String hint, boolean filePicker, Runner runner,
-                Class<? extends Activity> screen) {
+    public Tool(String id, String category, String title, String subtitle, String desc,
+                String badge, String[] tags, int icon, String hint, boolean filePicker,
+                Runner runner, Class<? extends Activity> screen) {
         this.id = id;
         this.category = category;
         this.title = title;
         this.subtitle = subtitle;
+        this.desc = desc;
+        this.badge = badge;
+        this.tags = tags;
         this.icon = icon;
         this.hint = hint;
         this.filePicker = filePicker;
@@ -51,12 +61,16 @@ public class Tool {
         this.modeRunner = null;
     }
 
-    public Tool(String id, String category, String title, String subtitle, int icon,
-                String hint, String[] operations, ModeRunner modeRunner) {
+    public Tool(String id, String category, String title, String subtitle, String desc,
+                String badge, String[] tags, int icon, String hint,
+                String[] operations, ModeRunner modeRunner) {
         this.id = id;
         this.category = category;
         this.title = title;
         this.subtitle = subtitle;
+        this.desc = desc;
+        this.badge = badge;
+        this.tags = tags;
         this.icon = icon;
         this.hint = hint;
         this.filePicker = false;
